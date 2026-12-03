@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import type { CaseStudy } from '@/content/cases';
-import { IS_DRAFT } from '@/lib/draft';
 import { posterSrc, previewSrc, ytThumb } from '@/lib/media';
 import { PhoneVideo } from './interactive';
 import { Polaroid } from './ui';
@@ -38,13 +37,7 @@ export function ResultSticker({ c }: { c: CaseStudy }) {
       </span>
     );
   }
-  if (!IS_DRAFT) return null;
-  return (
-    <span className="result-sticker" title="Preview only: send the number for this case">
-      <b>?.?</b>
-      <small>your result</small>
-    </span>
-  );
+  return null;
 }
 
 export function CaseCard({ c, i }: { c: CaseStudy; i: number }) {

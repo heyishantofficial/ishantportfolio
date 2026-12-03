@@ -1,54 +1,32 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import type { CSSProperties } from 'react';
 import { DraftNote, Sticker } from '@/components/ui';
 import { WorkGrid } from '@/components/WorkGrid';
 import { SITE } from '@/content/site';
-import { POST_KINDS, WRITING } from '@/content/writing';
-import { getPost, getPosts } from '@/lib/posts';
-
-export const dynamicParams = false;
-
-// A static export needs at least one page per dynamic route. With no posts yet,
-// build a placeholder that 404s (the server never links to it).
-const EMPTY = '_none';
-
-export function generateStaticParams() {
-  const posts = getPosts();
-  return posts.length ? posts.map((p) => ({ slug: p.slug })) : [{ slug: EMPTY }];
-}
-
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const { slug } = await params;
-  const p = getPost(slug);
-  if (!p) return {};
-  return {
-    title: p.title,
-    description: p.summary,
-    alternates: { canonical: `/writing/${p.slug}` },
-    openGraph: {
-      type: 'article',
-      title: p.title,
-      description: p.summary,
-      publishedTime: p.date,
-      authors: [SITE.name],
-      tags: p.tags,
-      ...(p.cover ? { images: [{ url: p.cover, alt: p.title }] } : {}),
-    },
-  };
-}
+import { AI_PROJECTS, POST_KINDS, WRITING, isProject, postPath } from '@/content/writing';
+import { IS_DRAFT } from '@/lib/draft';
+import { getPosts, type Post } from '@/lib/posts';
 
 const NOTE_COLORS = ['var(--yellow)', 'var(--mint)', 'var(--sky)', 'var(--blush)', 'var(--sand)'];
 const TILT = [-1.5, 1, -0.5, 1.5, -1, 0.5];
 
-export default async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const p = getPost(slug);
-  if (!p) notFound();
+/** How a project's link reads: a PDF is a deck, anything else is the site by name. */
+function visitLabel(href: string) {
+  if (/\.pdf(\?|$)/i.test(href)) return 'open the deck (PDF) ↗';
+  try {
+    return `visit ${new URL(href).hostname.replace(/^www\./, '')} ↗`;
+  } catch {
+    return AI_PROJECTS.open;
+  }
+}
 
+/** One post's page. Journal posts live at /journal/<slug>, side projects at /playground/<slug>. */
+export function PostArticle({ p }: { p: Post }) {
   const k = POST_KINDS[p.kind];
-  const all = getPosts();
+  const project = isProject(p.kind);
+  // "Keep reading" stays on the same shelf: side projects with side projects, writing with writing.
+  const all = getPosts().filter((x) => isProject(x.kind) === project);
+  const home = project ? { href: '/playground#ai-projects', label: '← playground' } : { href: '/journal', label: '← the journal' };
   const next = all.length > 1 ? all[(all.findIndex((x) => x.slug === p.slug) + 1) % all.length] : undefined;
   const dream = p.kind === 'dream-campaign' && p.brand;
 
@@ -66,21 +44,44 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
     description: p.summary,
     datePublished: p.date,
     author: { '@type': 'Person', name: SITE.name, url: SITE.url },
-    mainEntityOfPage: `${SITE.url}/writing/${p.slug}`,
+    mainEntityOfPage: `${SITE.url}${postPath(p)}`,
     ...(p.cover ? { image: `${SITE.url}${p.cover}` } : {}),
   };
 
   return (
     <article className="container container-narrow">
       <p className="label" style={{ paddingTop: 28, margin: 0 }}>
-        <Link href="/writing" className="link-underline">
-          ← all writing
+        <Link href={home.href} className="link-underline">
+          {home.label}
         </Link>
       </p>
 
+      {project ? (
+        <header className="proj-head">
+          {/* A die-cut sticker: a script word over heavy caps, like a record-sleeve title. */}
+          <h1 className="proj-title">
+            <span className="proj-script">{p.link ? 'side project' : 'just an idea'}</span>
+            <span className="proj-caps balance">{p.title}</span>
+          </h1>
+          <p className="proj-summary">{p.summary}</p>
+          <p className="label muted proj-meta">
+            <span className={p.link ? 'proj-dot live' : 'proj-dot'} aria-hidden="true" />
+            {p.link ? AI_PROJECTS.live : AI_PROJECTS.idea} · <time dateTime={p.date}>{p.dateLabel}</time>
+            {p.tags.length ? ` · ${p.tags.join(' · ')}` : ''}
+          </p>
+          {p.link ? (
+            <p style={{ margin: 0 }}>
+              <a className="btn" href={p.link} target="_blank" rel="noopener noreferrer">
+                {visitLabel(p.link)}
+              </a>
+            </p>
+          ) : null}
+          {p.draft ? <DraftNote title="This is a draft" items={['It only shows on the preview site.', 'Delete the "draft: true" line to publish it.']} /> : null}
+        </header>
+      ) : (
       <header className="post-head">
         <div className="post-kicker">
-          <Link href={`/writing#${p.kind}`} style={{ textDecoration: 'none' }}>
+          <Link href={project ? home.href : `/journal#${p.kind}`} style={{ textDecoration: 'none' }}>
             <Sticker color={k.color} r={-2}>
               {k.icon} {k.label}
             </Sticker>
@@ -110,6 +111,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           <DraftNote title="This post is a draft" items={['It only shows on the preview site.', 'Delete the "draft: true" line to publish it.']} />
         ) : null}
       </header>
+      )}
 
       {p.cover ? (
         <figure className="post-cover tape">
@@ -142,7 +144,21 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
         )}
       </div>
 
-      {p.tags.length ? (
+      {project && !p.hasStory && IS_DRAFT ? (
+        <DraftNote title="This page has no write-up yet" items={['Add what it is, why you built it and a few screenshots in /admin → Journal.', 'Until then it shows the summary and the link.']} />
+      ) : null}
+
+      {/* After a long write-up, the way out again (short pages have the button up top). */}
+      {project && p.link && p.hasStory ? (
+        <aside className="project-visit">
+          <span className="hand">seen enough?</span>
+          <a className="btn" href={p.link} target="_blank" rel="noopener noreferrer">
+            {visitLabel(p.link)}
+          </a>
+        </aside>
+      ) : null}
+
+      {p.tags.length && !project ? (
         <div className="chip-row post-tags">
           {p.tags.map((t) => (
             <span key={t} className="chip">
@@ -152,6 +168,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
         </div>
       ) : null}
 
+      {project ? null : (
       <aside className="post-cta">
         <span className="hand">{WRITING.cta.hand}</span>
         <p>{dream ? WRITING.cta.dream(p.brand!) : WRITING.cta.text}</p>
@@ -159,10 +176,11 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           say hi 👋
         </Link>
       </aside>
+      )}
 
       {next ? (
-        <Link href={`/writing/${next.slug}`} className="next-case" style={{ borderTop: '1.5px dashed var(--line)' }}>
-          <span className="label muted">keep reading · {POST_KINDS[next.kind].label}</span>
+        <Link href={postPath(next)} className="next-case" style={{ borderTop: '1.5px dashed var(--line)' }}>
+          <span className="label muted">{project ? 'next project' : `keep reading · ${POST_KINDS[next.kind].label}`}</span>
           <span className="px t-3 balance">{next.title} →</span>
           <span className="muted">{next.summary}</span>
         </Link>

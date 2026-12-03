@@ -1,0 +1,149 @@
+import type { CSSProperties, ReactNode } from 'react';
+import type { Episode } from '@/content/episodes';
+import { JourneyRoad } from '@/components/JourneyRoad';
+import { FloatPile, type FloatItem, type FloatSpot } from '@/components/FloatPile';
+import { posterSrc, videoSrc } from '@/lib/media';
+
+// The Journey as a winding road: one stop per episode, each with its short film.
+// The road itself, and the scroll effects, live in JourneyRoad.tsx.
+// On phones the road runs down a narrow strip on the left instead.
+
+const DECOR: { shape: Shape; color: string; spark: string }[] = [
+  { shape: 'burst', color: 'var(--orange)', spark: 'var(--yellow)' },
+  { shape: 'petals', color: 'var(--green)', spark: 'var(--ink)' },
+  { shape: 'asterisk', color: 'var(--yellow)', spark: 'var(--blue)' },
+  { shape: 'burst', color: 'var(--blue)', spark: 'var(--green)' },
+  { shape: 'petals', color: 'var(--pink)', spark: 'var(--orange)' },
+];
+
+type Shape = 'burst' | 'petals' | 'asterisk';
+
+function ShapeArt({ shape, color }: { shape: Shape; color: string }) {
+  if (shape === 'burst') {
+    const rays = Array.from({ length: 28 }, (_, i) => {
+      const a = (i / 28) * Math.PI * 2;
+      const r1 = 22;
+      const r2 = 48;
+      return (
+        <line
+          key={i}
+          x1={50 + Math.cos(a) * r1}
+          y1={50 + Math.sin(a) * r1}
+          x2={50 + Math.cos(a) * r2}
+          y2={50 + Math.sin(a) * r2}
+          stroke={color}
+          strokeWidth="4.2"
+          strokeLinecap="round"
+        />
+      );
+    });
+    return <svg viewBox="0 0 100 100">{rays}</svg>;
+  }
+  if (shape === 'petals') {
+    return (
+      <svg viewBox="0 0 100 100" fill={color}>
+        <path d="M50 50 V2 A48 48 0 0 1 98 50 Z" />
+        <path d="M50 50 H2 A48 48 0 0 0 50 98 Z" />
+        <path d="M50 50 H2 A48 48 0 0 1 50 2 Z" opacity="0.55" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 100 100" fill={color}>
+      {[0, 45, 90, 135].map((r) => (
+        <rect key={r} x="40" y="4" width="20" height="92" rx="10" transform={`rotate(${r} 50 50)`} />
+      ))}
+    </svg>
+  );
+}
+
+const Spark = ({ color }: { color: string }) => (
+  <svg viewBox="0 0 100 100" fill={color}>
+    <path d="M50 0 C54 36 64 46 100 50 C64 54 54 64 50 100 C46 64 36 54 0 50 C36 46 46 36 50 0 Z" />
+  </svg>
+);
+
+function Film({ e }: { e: Episode }) {
+  const src = e.film ? videoSrc(e.film) : undefined;
+  if (src) {
+    return (
+      <video className="jmap-video" src={src} poster={posterSrc(e.film!)} controls preload="none" playsInline aria-label={`EP ${e.n} · ${e.title}`} />
+    );
+  }
+  return (
+    <div className="jmap-placeholder" role="img" aria-label={`EP ${e.n} film, coming soon`}>
+      <span className="jmap-play" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+        </svg>
+      </span>
+      <span className="label">EP {e.n} · film coming soon</span>
+    </div>
+  );
+}
+
+const startYear = (period: string) => period.match(/\d{4}/)?.[0] ?? '';
+
+/** Up to three photos float beside each stop, in the space past the text. */
+export const STOP_SPOTS: FloatSpot[] = [
+  { x: 4, y: -2, w: 124, r: -4 },
+  { x: 34, y: 34, w: 114, r: 3.5 },
+  { x: 0, y: 70, w: 118, r: -2 },
+];
+
+export function JourneyMap({ episodes, rolls, children }: { episodes: Episode[]; rolls: FloatItem[][]; children?: ReactNode }) {
+  const n = episodes.length;
+  return (
+    <section className="jmap container" aria-labelledby="jmap-title">
+      <div className="sec-head jmap-head">
+        <span className="hand">press play at any stop</span>
+        <h2 id="jmap-title" className="px t-2">
+          The map
+        </h2>
+      </div>
+
+      <div className="jmap-road-wrap" style={{ '--stops': n } as CSSProperties}>
+        <JourneyRoad n={n} />
+
+        <ol className="jmap-stops">
+          {episodes.map((e, i) => {
+            const d = DECOR[i % DECOR.length];
+            return (
+              <li key={e.slug} id={e.slug} className={`jmap-stop ${i % 2 ? 'is-right' : 'is-left'}`}>
+                <div className="jmap-media">
+                  <span className="jmap-shape" aria-hidden="true">
+                    <ShapeArt shape={d.shape} color={d.color} />
+                  </span>
+                  <span className="jmap-spark" aria-hidden="true">
+                    <Spark color={d.spark} />
+                  </span>
+                  <div className="jmap-frame">
+                    <Film e={e} />
+                  </div>
+                  <span className="jmap-tag" aria-hidden="true">
+                    {e.title} •
+                  </span>
+                </div>
+                {/* The phone road's pin. A child of the stop, not of the text: the text
+                    slides in with a transform, which would carry the pin along with it. */}
+                <span className="jmap-dot" aria-hidden="true" />
+                <div className="jmap-text">
+                  <p className="label jmap-ep">EP {e.n}</p>
+                  <p className="px jmap-year">{startYear(e.period)}</p>
+                  <h3 className="jmap-title">{e.title}</h3>
+                  <p className="jmap-line">{e.logline}</p>
+                  <p className="label muted jmap-meta">
+                    {e.company} · {e.period}
+                  </p>
+                </div>
+                <FloatPile className="jmap-float" items={rolls[i] ?? []} spots={STOP_SPOTS} />
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      {children ? <div className="jmap-end">{children}</div> : null}
+    </section>
+  );
+}

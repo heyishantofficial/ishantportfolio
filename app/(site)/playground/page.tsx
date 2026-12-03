@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
 import { PlaygroundMat, type Piece } from '@/components/PlaygroundMat';
+import { ProjectList } from '@/components/ProjectList';
 import { Polaroid } from '@/components/ui';
 import { SITE } from '@/content/site';
-import { fileSrc, posterSrc, previewSrc } from '@/lib/media';
+import { AI_PROJECTS } from '@/content/writing';
+import { getAiProjects, summaryOf } from '@/lib/posts';
+import { posterSrc, previewSrc } from '@/lib/media';
 
 export const metadata: Metadata = {
   title: 'Playground',
@@ -22,60 +25,55 @@ function Clip({ id, caption, r }: { id: string; caption: string; r: number }) {
 }
 
 export default function PlaygroundPage() {
-  // The collage has three spots for stupid ideas and three for side projects.
+  // The board has three spots for stupid ideas.
   const [idea1, idea2, idea3] = SITE.stupidIdeas;
-  const [brainjot, notch, roadmapp] = SITE.sideProjects;
-  const idea = (key: string, it: typeof idea1 | undefined, x: number, y: number, r: number, bg?: string): Piece[] =>
-    it ? [{ key, x, y, node: <div className="note-card" style={{ ['--r' as string]: `${r}deg`, ...(bg ? { background: bg } : {}) }}><span className="label">stupid idea {it.n}</span>{it.text}</div> }] : [];
-  const project = (key: string, p: typeof brainjot | undefined, x: number, y: number, r: number): Piece[] => {
-    if (!p) return [];
-    const doc = p.file ? fileSrc(p.file) : undefined;
-    const href = doc ?? p.href;
-    if (!href) return [];
-    return [
-      {
-        key,
-        x,
-        y,
-        node: (
-          <div className="project-card" style={{ ['--r' as string]: `${r}deg` }}>
-            <span className="label muted">{doc ? 'overview deck' : 'things I build with AI'}</span>
-            <span className="px">{p.name}</span>
-            <span>{p.note}</span>
-            <a className="link-underline label" href={href} target="_blank" rel={doc ? 'noopener' : 'noopener noreferrer'}>
-              {doc ? 'open the PDF ↗' : 'open ↗'}
-            </a>
-          </div>
-        ),
-      },
-    ];
-  };
-
+  const idea = (key: string, it: typeof idea1 | undefined, x: number, y: number, m: Piece['m'], r: number, bg?: string): Piece[] =>
+    it ? [{ key, x, y, m, node: <div className="note-card" style={{ ['--r' as string]: `${r}deg`, ...(bg ? { background: bg } : {}) }}><span className="label">stupid idea {it.n}</span>{it.text}</div> }] : [];
+  // x/y: the wide board, four loose columns. m: phones and tablets, two columns.
   const pieces: Piece[] = [
-    { key: 'ai-street', x: 3, y: 4, node: <div style={{ width: 200 }}><Polaroid id="ai-me-street" alt="AI-made picture of Ishant in the street with a coffee" caption="AI me, on a coffee run" r={-6} tape="pink" /></div> },
-    ...idea('note-1', idea1, 30, 3, 3),
-    { key: 'set-main', x: 56, y: 5, node: <Clip id="set-main" caption="the main set" r={4} /> },
-    { key: 'ai-retro', x: 6, y: 34, node: <div style={{ width: 190 }}><Polaroid id="ai-me-retro" alt="AI-made picture of Ishant in front of old computer screens" caption="AI me, hacking (not really)" r={5} tape="blue" /></div> },
-    { key: 'set-gc', x: 33, y: 28, node: <div style={{ width: 250 }}><Polaroid id="set-gc" alt="A set design for a video shoot" caption="set design" r={-2} tape="mint" /></div> },
-    ...idea('note-2', idea2, 52, 47, -4, 'var(--blush)'),
-    { key: 'ai-sleep', x: 26, y: 58, node: <div style={{ width: 210 }}><Polaroid id="ai-me-sleep" alt="AI-made picture of Ishant asleep on a keyboard" caption="AI me, after a deadline" r={-4} /></div> },
-    { key: 'set-9', x: 3, y: 66, node: <Clip id="set-9" caption="set test" r={-5} /> },
-    ...idea('note-3', idea3, 50, 76, 2, 'var(--mint)'),
-    { key: 'set-hog', x: 30, y: 86, node: <div style={{ width: 230 }}><Polaroid id="set-hog" alt="The House of Growth set" caption="house of growth set" r={3} tape="pink" /></div> },
-    // Project cards last, so they sit on top of the pile and their links stay clickable.
-    ...project('brainjot', brainjot, 74, 30, -3),
-    ...project('notch', notch, 76, 60, 2),
-    ...project('roadmapp', roadmapp, 74, 84, -1),
+    { key: 'ai-street', x: 2, y: 2, m: { x: 3, y: 1.5 }, node: <div style={{ width: 200 }}><Polaroid id="ai-me-street" alt="AI-made picture of Ishant in the street with a coffee" caption="AI me, on a coffee run" r={-6} tape="pink" /></div> },
+    ...idea('note-1', idea1, 27, 3, { x: 3, y: 24.5 }, 3),
+    { key: 'set-main', x: 51, y: 4, m: { x: 50, y: 2.5 }, node: <Clip id="set-main" caption="the main set" r={4} /> },
+    ...idea('note-2', idea2, 76, 6, { x: 3, y: 61.5 }, -4, 'var(--blush)'),
+    { key: 'set-gc', x: 26, y: 28, m: { x: 49, y: 17.5 }, node: <div style={{ width: 250 }}><Polaroid id="set-gc" alt="A set design for a video shoot" caption="set design" r={-2} tape="mint" /></div> },
+    { key: 'set-9', x: 3, y: 44, m: { x: 50, y: 33 }, node: <Clip id="set-9" caption="set test" r={-5} /> },
+    { key: 'ai-sleep', x: 52, y: 31, m: { x: 4, y: 76 }, node: <div style={{ width: 210 }}><Polaroid id="ai-me-sleep" alt="AI-made picture of Ishant asleep on a keyboard" caption="AI me, after a deadline" r={-4} /></div> },
+    { key: 'set-hog', x: 75, y: 35, m: { x: 49, y: 48 }, node: <div style={{ width: 230 }}><Polaroid id="set-hog" alt="The House of Growth set" caption="house of growth set" r={3} tape="pink" /></div> },
+    { key: 'ai-retro', x: 27, y: 55, m: { x: 3, y: 39 }, node: <div style={{ width: 190 }}><Polaroid id="ai-me-retro" alt="AI-made picture of Ishant in front of old computer screens" caption="AI me, hacking (not really)" r={5} tape="blue" /></div> },
+    ...idea('note-3', idea3, 77, 64, { x: 50, y: 63 }, 2, 'var(--mint)'),
   ];
+
+  const projects = getAiProjects().map(summaryOf);
 
   return (
     <div className="container section-tight">
       <header className="sec-head">
-        <span className="hand">just for fun</span>
         <h1 className="px t-1">Playground</h1>
-        <p className="muted lede">Set designs, AI experiments, side projects and a few stupid ideas. Everything here can be dragged, thrown and shuffled.</p>
+        <p className="muted lede">AI experiments, side projects and a few stupid ideas.</p>
       </header>
-      <PlaygroundMat pieces={pieces} label="Playground collage. Drag pieces to move them." />
+
+      <section id="ai-projects" className="pg-section" aria-labelledby="ai-projects-title">
+        <div className="sec-head">
+          <h2 id="ai-projects-title" className="px t-2">
+            {AI_PROJECTS.title}
+          </h2>
+        </div>
+        <ProjectList projects={projects} />
+      </section>
+
+      <section className="pg-section" aria-labelledby="pinboard-title">
+        <div className="sec-head">
+          <h2 id="pinboard-title" className="px t-2">
+            Pinboard
+          </h2>
+          {/* On a phone an up-and-down swipe still scrolls the page, so pieces move with a sideways slide. */}
+          <p className="label muted" style={{ margin: 0 }}>
+            <span className="hint-fine">drag anything around</span>
+            <span className="hint-touch">slide a piece sideways to move it</span>
+          </p>
+        </div>
+        <PlaygroundMat pieces={pieces} label="Playground collage. Drag pieces to move them." />
+      </section>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-// The Writing tab: blog posts, written case studies and dream campaigns.
+// The Journal tab: blog posts, written case studies and dream campaigns.
 // Fields go into the post's --- block, the body is Markdown.
 
 import { Marked } from 'marked';
@@ -176,6 +176,7 @@ function PostForm({ row, isNew, onDone, onDirty }: { row?: PostRow; isNew: boole
     cover: p?.cover,
     tags: p?.tags ?? [],
     results: p?.results ?? [],
+    link: p?.link,
     draft: p?.draft ?? false,
     body: (p?.body ?? '').replace(/^\n+/, ''),
   }));
@@ -199,6 +200,9 @@ function PostForm({ row, isNew, onDone, onDirty }: { row?: PostRow; isNew: boole
     { key: 'kind', label: 'Kind', type: 'select', required: true, options: KIND_OPTIONS },
     { key: 'date', label: 'Date', type: 'date', required: true, help: 'Newest shows first.' },
     { key: 'summary', label: 'Summary', type: 'textarea', rows: 2, required: true, help: 'One or two lines for the card, Google and link previews.' },
+    ...(draft.kind === 'ai-project'
+      ? [{ key: 'link', label: 'Link', type: 'text', placeholder: 'https://…', help: 'Where people can try it, or a document id (PDF). Leave it empty for an idea: the post below is the write-up.' } as FieldDef]
+      : []),
     { key: 'brand', label: draft.kind === 'dream-campaign' ? 'The brand it’s for' : 'Brand', type: 'text', required: draft.kind === 'dream-campaign', help: draft.kind === 'dream-campaign' ? 'The post says the brand didn’t ask for it.' : 'Optional.' },
     { key: 'role', label: 'Your role', type: 'text', help: 'Optional.' },
     { key: 'tags', label: 'Tags', type: 'tags' },
@@ -278,7 +282,7 @@ function PostForm({ row, isNew, onDone, onDirty }: { row?: PostRow; isNew: boole
             <small>{saved ? 'Fixed once saved, so links to it keep working.' : 'Made from the title. Lowercase letters, numbers and dashes.'}</small>
           </span>
           <div className="cms-slug">
-            <span>heyishant.com/writing/</span>
+            <span>heyishant.com/journal/</span>
             <input
               id="p-slug"
               value={draft.slug}
@@ -309,7 +313,7 @@ function PostForm({ row, isNew, onDone, onDirty }: { row?: PostRow; isNew: boole
           {saved && !dirty ? 'Back' : 'Cancel'}
         </button>
         {saved ? (
-          <a className="cms-btn ghost" href={`/writing/${draft.slug}`} target="_blank" rel="noopener">
+          <a className="cms-btn ghost" href={`/journal/${draft.slug}`} target="_blank" rel="noopener">
             Live page ↗
           </a>
         ) : null}
@@ -345,7 +349,7 @@ export function PostEditor({ onDirty }: { onDirty: (d: boolean) => void }) {
 
   return (
     <div>
-      <p className="cms-intro">Posts on /writing: blog posts, written case studies and dream campaigns. Drafts show only on the preview site.</p>
+      <p className="cms-intro">Posts on /journal: blog posts, written case studies and dream campaigns. Side projects show on /playground instead: add a link if it’s live, or write up the idea. Drafts show only on the preview site.</p>
       <div className="cms-toolbar">
         <button type="button" className="cms-btn" onClick={() => setEditing({ slug: null })}>
           + New post
@@ -359,7 +363,7 @@ export function PostEditor({ onDirty }: { onDirty: (d: boolean) => void }) {
               <span>
                 <b>{r.post?.title ?? r.slug}</b>
                 <small>
-                  {r.post ? `${r.post.date} · /writing/${r.slug}` : r.error}
+                  {r.post ? `${r.post.date} · /journal/${r.slug}` : r.error}
                   {r.post?.draft ? <em className="cms-badge">draft</em> : null}
                   {r.pending ? <em className="cms-badge pending">unpublished</em> : null}
                 </small>

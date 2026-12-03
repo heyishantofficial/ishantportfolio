@@ -1,6 +1,6 @@
 // Types for server/post-format.mjs (plain JS, so the server can run it without a build step).
 
-export type Kind = 'blog' | 'case-study' | 'dream-campaign';
+export type Kind = 'blog' | 'case-study' | 'dream-campaign' | 'ai-project';
 
 export interface ParsedPost {
   slug: string;
@@ -13,6 +13,8 @@ export interface ParsedPost {
   cover?: string;
   tags: string[];
   results: { value: string; label: string }[];
+  /** An AI project's web address or document id; none means it's still an idea. */
+  link?: string;
   draft: boolean;
   body: string;
 }
@@ -27,6 +29,7 @@ export interface PostFields {
   cover?: string;
   tags?: string[];
   results?: { value: string; label: string }[];
+  link?: string;
   draft?: boolean;
   body?: string;
 }

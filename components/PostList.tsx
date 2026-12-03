@@ -34,7 +34,7 @@ function PostCard({ p, lead, i }: { p: PostSummary; lead: boolean; i: number }) 
             </p>
           ) : null}
           <h2 className="px post-card-title balance">
-            <Link href={`/writing/${p.slug}`}>{p.title}</Link>
+            <Link href={`/journal/${p.slug}`}>{p.title}</Link>
           </h2>
           <p className="post-card-summary">{p.summary}</p>
           {p.tags.length ? (
@@ -65,7 +65,7 @@ export function PostList({ posts }: { posts: PostSummary[] }) {
   const [filter, setFilter] = useState<'all' | PostKind>('all');
   const kinds = (Object.keys(POST_KINDS) as PostKind[]).filter((k) => posts.some((p) => p.kind === k));
 
-  // /writing#dream-campaign opens on that kind. Read after hydration, like the work filters.
+  // /journal#dream-campaign opens on that kind. Read after hydration, like the work filters.
   useEffect(() => {
     const fromHash = window.location.hash.slice(1);
     // oxlint-disable-next-line react/set-state-in-effect

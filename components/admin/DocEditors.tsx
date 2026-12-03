@@ -293,6 +293,7 @@ export function JourneyEditor({ onDirty }: { onDirty: (d: boolean) => void }) {
     { key: 'period', label: 'When', type: 'text', required: true, placeholder: 'Feb 2026 – now' },
     { key: 'logline', label: 'One line', type: 'textarea', rows: 2, required: true, help: 'On the home page’s journey strip.' },
     { key: 'color', label: 'Colour', type: 'select', required: true, options: ['yellow', 'mint', 'pink', 'sky', 'sand'].map((c) => ({ value: c, label: c })) },
+    { key: 'film', label: 'Map film (video id)', type: 'text', placeholder: 'ep-01-film', help: 'The short animated film on the journey map. Upload it with npm run media:push, then put its id here. Empty shows a “coming soon” frame.' },
     { key: 'story', label: 'The story', type: 'paragraphs', required: true },
     { key: 'notes', label: 'Margin notes', type: 'lines', help: 'Up to two short quotes, shown in blue beside the story.' },
     {
@@ -356,22 +357,6 @@ const SITE_SECTIONS: { title: string; note?: string; defs: FieldDef[] }[] = [
     title: 'Home page: the top',
     defs: [
       { key: 'tagline', label: 'Headline', type: 'textarea', rows: 2, required: true },
-      { key: 'status', label: 'Status line', type: 'text', required: true, help: 'Next to the green dot.' },
-      { key: 'cycleWords', label: '“Sometimes it’s …” words', type: 'lines', required: true },
-      {
-        key: 'heroStickers',
-        label: 'Stickers around your name',
-        type: 'repeat',
-        min: 2,
-        help: 'The first two sit either side of your name, the rest underneath.',
-        fields: [
-          { key: 'text', label: 'Text', type: 'text', required: true },
-          { key: 'color', label: 'Colour', type: 'select', required: true, options: STICKER_COLORS },
-          { key: 'r', label: 'Tilt (degrees, −8 to 8)', type: 'number' },
-        ],
-        itemLabel: (s) => s.text,
-        newItem: () => ({ text: '', color: 'yellow', r: -3 }),
-      },
     ],
   },
   {
@@ -428,20 +413,6 @@ const SITE_SECTIONS: { title: string; note?: string; defs: FieldDef[] }[] = [
         ],
         itemLabel: (s) => s.text,
         newItem: () => ({ n: '0', text: '' }),
-      },
-      {
-        key: 'sideProjects',
-        label: 'Side projects',
-        type: 'repeat',
-        max: 3,
-        fields: [
-          { key: 'name', label: 'Name', type: 'text', required: true },
-          { key: 'note', label: 'One line', type: 'text', required: true },
-          { key: 'href', label: 'Link', type: 'url' },
-          { key: 'file', label: 'Or a document id (PDF)', type: 'text', help: 'Instead of a link: a document from content/media.json.' },
-        ],
-        itemLabel: (s) => s.name,
-        newItem: () => ({ name: '', note: '', href: 'https://' }),
       },
     ],
   },

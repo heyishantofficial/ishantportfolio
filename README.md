@@ -1,7 +1,7 @@
 # heyishant.com
 
 Ishant Chauhan's portfolio. A notebook-style site: Home, Work (every piece, filterable, with a
-video lightbox), four case studies, Writing (blog posts, written case studies and dream campaigns),
+video lightbox), four case studies, a Journal (blog posts, written case studies and dream campaigns),
 the Journey (five episodes), a drag-around Playground and Contact. Everything on it can be edited at
 **heyishant.com/admin** (see [The CMS](#the-cms-admin)).
 
@@ -18,7 +18,7 @@ The old "desktop OS" site is kept at the git tag `v1-live`.
   turns off for people who ask their system for reduced motion.
 
 ```
-app/(site)/          public pages (home, work, writing, journey, playground, contact)
+app/(site)/          public pages (home, work, journal, journey, playground, contact)
 app/admin/           the CMS page (/admin)
 components/          Nav, Footer, WorkGrid + Lightbox, CaseCard, PlaygroundMat, small UI pieces
 components/admin/    the CMS's editors
@@ -28,8 +28,8 @@ content/
   data/cases.json    the featured case studies (brief, idea, results, BTS)
   data/episodes.json the Journey text, roles and camera roll
   site.ts, works.ts, cases.ts, episodes.ts   the types for those files
-  writing.ts         the Writing page's words and the three kinds of post
-  posts/             one Markdown file per post on the Writing page
+  writing.ts         the Journal page's words and the three kinds of post
+  posts/             one Markdown file per post on the Journal page
   media.json         sizes, durations and cache keys of every video and photo
 lib/                 media URLs, Markdown posts, analytics, draft flag
 public/img/          posters, photos and YouTube thumbnails (generated, committed)
@@ -110,14 +110,14 @@ history. If Dokploy still has an `ADMIN_PASSWORD` env var from the old site, del
 Case-study text (brief, idea, results, behind-the-scenes photos) is in `content/data/cases.json`.
 Journey text is in `content/data/episodes.json`.
 
-## Posting on Writing
+## Posting on the Journal
 
-`/writing` lists blog posts, written case studies and dream campaigns (ideas for brands that haven't
+`/journal` lists blog posts, written case studies and dream campaigns (ideas for brands that haven't
 asked for them). Each post is one Markdown file, `content/posts/<link-name>.md`, and the file name
-becomes its link: `swiggy-midnight.md` is `/writing/swiggy-midnight`. Use lowercase letters, numbers
+becomes its link: `swiggy-midnight.md` is `/journal/swiggy-midnight`. Use lowercase letters, numbers
 and dashes.
 
-The easy way is `/admin` → Writing → **New post**, which also uploads pictures for you. By hand:
+The easy way is `/admin` → Journal → **New post**, which also uploads pictures for you. By hand:
 the three files already there are drafts that show every feature. Copy one to start.
 
 ```markdown
@@ -150,11 +150,11 @@ In the post:
 
 Check it with `npm run dev` (drafts show there), then commit and deploy. A typo in the `---` block or
 a missing image stops the build with a message naming the file, so a broken post can't go live.
-Published posts also go into `/writing/feed.xml` (RSS) and the sitemap.
+Published posts also go into `/journal/feed.xml` (RSS) and the sitemap.
 
 ## The CMS (/admin)
 
-`heyishant.com/admin` edits everything: Work (add, reorder, upload videos and photos), Writing,
+`heyishant.com/admin` edits everything: Work (add, reorder, upload videos and photos), Journal,
 Case studies, the Journey and the site's text, plus the resume PDF.
 
 **How it works.** Git stays the source of truth. The CMS reads the content straight from GitHub,

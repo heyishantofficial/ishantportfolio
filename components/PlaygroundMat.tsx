@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { track } from '@/lib/analytics';
 
 export interface Piece {
@@ -8,6 +8,8 @@ export interface Piece {
   /** Start position as a percentage of the mat (top-left corner of the piece). */
   x: number;
   y: number;
+  /** Start position on phones and tablets (under 900px), where the mat is a taller two-column board. */
+  m?: { x: number; y: number };
   node: ReactNode;
 }
 
@@ -32,9 +34,11 @@ function limits(mat: HTMLElement) {
 /** A cutting mat where pieces can be dragged and thrown. Positions are kept as % so resizing keeps the layout. */
 export function PlaygroundMat({ pieces, label }: { pieces: Piece[]; label: string }) {
   const mat = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<Record<string, Pos>>(() => Object.fromEntries(pieces.map((p) => [p.key, { x: p.x, y: p.y }])));
+  // Where the user has dragged pieces to. Until then each piece sits
+  // at its planned spot, which CSS picks per screen size, so the first paint is right.
+  const [pos, setPos] = useState<Record<string, Pos>>({});
+  const [small, setSmall] = useState(false);
   const [order, setOrder] = useState<string[]>(() => pieces.map((p) => p.key));
-  const [shuffling, setShuffling] = useState(false);
   const dragged = useRef(false);
   const tracked = useRef(false);
 
@@ -49,20 +53,29 @@ export function PlaygroundMat({ pieces, label }: { pieces: Piece[]; label: strin
   useLayoutEffect(() => {
     const m = mat.current;
     if (!m) return;
+    const mq = window.matchMedia('(max-width: 899px)');
     const measure = () => {
+      setSmall(mq.matches);
       if (m.clientWidth && m.clientHeight) setLim(limits(m));
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(m);
     for (const el of m.querySelectorAll('[data-piece]')) ro.observe(el);
-    return () => ro.disconnect();
+    mq.addEventListener('change', measure);
+    return () => {
+      ro.disconnect();
+      mq.removeEventListener('change', measure);
+    };
   }, []);
 
-  const shown = (key: string): Pos => {
-    const p = pos[key];
-    const l = lim[key];
-    return l ? { x: Math.min(p.x, l.x), y: Math.min(p.y, l.y) } : p;
+  const planned = (p: Piece): Pos => (small && p.m ? p.m : { x: p.x, y: p.y });
+  /** Inline left/top once measured; before that, undefined lets the CSS defaults place the piece. */
+  const shown = (p: Piece): Pos | undefined => {
+    const l = lim[p.key];
+    if (!l) return undefined;
+    const at = pos[p.key] ?? planned(p);
+    return { x: Math.min(at.x, l.x), y: Math.min(at.y, l.y) };
   };
 
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>, key: string) => {
@@ -150,46 +163,31 @@ export function PlaygroundMat({ pieces, label }: { pieces: Piece[]; label: strin
     }
   };
 
-  const shuffle = () => {
-    if (!mat.current) return;
-    const max = limits(mat.current);
-    setShuffling(true);
-    setPos((p) => {
-      const next: Record<string, Pos> = {};
-      for (const k of Object.keys(p)) next[k] = { x: Math.random() * (max[k]?.x ?? 60), y: Math.random() * (max[k]?.y ?? 70) };
-      return next;
-    });
-    setTimeout(() => setShuffling(false), 700);
-  };
-
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
-        <p className="label muted" style={{ margin: 0 }}>
-          drag things around · throw them · nothing breaks
-        </p>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={shuffle}>
-          ⟳ Shuffle
-        </button>
-      </div>
+    <>
       <div ref={mat} className="mat" role="region" aria-label={label} onClickCapture={onClickCapture}>
-        {pieces.map((p) => (
+        {pieces.map((p) => {
+          const at = shown(p);
+          return (
           <div
             key={p.key}
             data-piece={p.key}
             className="drag"
             style={{
-              left: `${shown(p.key).x}%`,
-              top: `${shown(p.key).y}%`,
+              '--dx': `${p.x}%`,
+              '--dy': `${p.y}%`,
+              ...(p.m ? { '--mx': `${p.m.x}%`, '--my': `${p.m.y}%` } : {}),
+              left: at ? `${at.x}%` : undefined,
+              top: at ? `${at.y}%` : undefined,
               zIndex: order.indexOf(p.key) + 1,
-              transition: shuffling ? 'left 0.6s cubic-bezier(0.22,1,0.36,1), top 0.6s cubic-bezier(0.22,1,0.36,1)' : undefined,
-            }}
+            } as CSSProperties}
             onPointerDown={(e) => onPointerDown(e, p.key)}
           >
             {p.node}
           </div>
-        ))}
+          );
+        })}
       </div>
-    </div>
+    </>
   );
 }

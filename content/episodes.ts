@@ -25,6 +25,8 @@ export interface Episode {
   story: string[];
   notes: string[];
   cameraRoll: { id: string; caption?: string }[];
+  /** The episode's short animated film (a 16:9 video id in content/media.json), shown on the journey map. */
+  film?: string;
   /** Shown only on the preview build, so you know what's missing. */
   todo?: string[];
 }

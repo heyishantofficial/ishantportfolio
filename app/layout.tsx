@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { DM_Mono, Handjet, Inter, Just_Me_Again_Down_Here } from 'next/font/google';
+import { DM_Mono, Great_Vibes, Handjet, Inter, Just_Me_Again_Down_Here } from 'next/font/google';
 import { SITE } from '@/content/site';
 import { IS_DRAFT } from '@/lib/draft';
 import './globals.css';
@@ -8,6 +8,8 @@ const handjet = Handjet({ subsets: ['latin'], axes: ['ELGR', 'ELSH'], variable: 
 const hand = Just_Me_Again_Down_Here({ subsets: ['latin'], weight: '400', variable: '--font-hand-raw', display: 'swap' });
 const mono = DM_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-dm-mono', display: 'swap' });
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+// The script in sticker headings (side project pages). Not preloaded: only those pages use it.
+const script = Great_Vibes({ subsets: ['latin'], weight: '400', variable: '--font-script-raw', display: 'swap', preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -37,7 +39,7 @@ const SPLASH = `try{var s=sessionStorage,d=document.documentElement;if(s.getItem
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${handjet.variable} ${hand.variable} ${mono.variable} ${inter.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${handjet.variable} ${hand.variable} ${mono.variable} ${inter.variable} ${script.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SPLASH }} />
       </head>

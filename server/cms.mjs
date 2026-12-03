@@ -605,7 +605,7 @@ export function cmsRouter({ DATA_DIR, MEDIA_DIR, mediaKeyHash }) {
     await serial(async () => {
       const p = await loadPending();
       const v = await view(p);
-      if (isNew && v.has(file)) throw new HttpError(409, `There's already a post at /writing/${slug}. Pick another link.`);
+      if (isNew && v.has(file)) throw new HttpError(409, `There's already a post at /journal/${slug}. Pick another link.`);
       await stash(p, file, Buffer.from(text), 'text', base);
       note(p, `${isNew ? 'New' : 'Edit'} post “${fields.title}”`);
       await savePending(p);
@@ -626,7 +626,7 @@ export function cmsRouter({ DATA_DIR, MEDIA_DIR, mediaKeyHash }) {
         await unstash(p, file);
         p.changes[file] = { type: 'delete', base: req.body?.base ?? v.files.get(file) };
         for (const f of v.files.keys()) if (f.startsWith(prefix)) p.changes[f] = { type: 'delete', base: null };
-        note(p, `Delete post /writing/${slug}`);
+        note(p, `Delete post /journal/${slug}`);
       } else {
         await unstash(p, file);
       }
@@ -780,7 +780,7 @@ export function cmsRouter({ DATA_DIR, MEDIA_DIR, mediaKeyHash }) {
       await serial(async () => {
         const p = await loadPending();
         await stash(p, repoPath, await fsp.readFile(out), 'binary', null);
-        note(p, `Picture ${name} for /writing/${u.slug}`);
+        note(p, `Picture ${name} for /journal/${u.slug}`);
         await savePending(p);
       });
       await fsp.rm(out, { force: true });

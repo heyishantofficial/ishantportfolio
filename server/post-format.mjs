@@ -4,15 +4,17 @@
 //
 //   ---
 //   title: ...
-//   kind: blog | case study | dream campaign
+//   kind: blog | case study | dream campaign | ai project
 //   date: YYYY-MM-DD
 //   summary: ...
-//   (brand, role, cover, tags, results, draft are optional)
+//   (brand, role, cover, tags, results, link, draft are optional)
+//   link: where an AI project lives (a web address, or a document id from content/media.json).
+//   An AI project without a link is an idea, and the post is the write-up.
 //   ---
 //   The post, in Markdown.
 
-export const KINDS = ['blog', 'case-study', 'dream-campaign'];
-export const FIELDS = ['title', 'kind', 'date', 'summary', 'brand', 'role', 'cover', 'tags', 'results', 'draft'];
+export const KINDS = ['blog', 'case-study', 'dream-campaign', 'ai-project'];
+export const FIELDS = ['title', 'kind', 'date', 'summary', 'brand', 'role', 'cover', 'tags', 'results', 'link', 'draft'];
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** [[work: id, id]] on its own line drops those pieces of work into the post. */
@@ -96,11 +98,12 @@ const asList = (v) => (v === undefined || typeof v === 'boolean' ? [] : Array.is
 export function parsePost(src, file) {
   const slug = file.replace(/\.md$/, '');
   if (!SLUG.test(slug)) {
-    throw new PostError(file, `the file name becomes the link (/writing/${slug}), so use lowercase letters, numbers and dashes, like "${slugify(slug) || 'my-post'}.md".`);
+    throw new PostError(file, `the file name becomes the link (/journal/${slug}), so use lowercase letters, numbers and dashes, like "${slugify(slug) || 'my-post'}.md".`);
   }
   const { data, body } = frontmatter(src, file);
 
-  const kind = text(data, 'kind', file, true).toLowerCase().trim().replace(/\s+/g, '-');
+  const said = text(data, 'kind', file, true).toLowerCase().trim().replace(/\s+/g, '-');
+  const kind = said === 'side-project' ? 'ai-project' : said; // "side project" is the same kind
   if (!KINDS.includes(kind)) throw new PostError(file, `kind is "${kind}". Use one of: ${KINDS.join(', ')}.`);
 
   const date = text(data, 'date', file, true);
@@ -112,6 +115,11 @@ export function parsePost(src, file) {
   const brand = text(data, 'brand', file);
   if (kind === 'dream-campaign' && !brand) throw new PostError(file, 'a dream campaign needs "brand:" (the brand it\'s for).');
   if (data.draft !== undefined && typeof data.draft !== 'boolean') throw new PostError(file, 'draft should be true or false.');
+
+  const link = text(data, 'link', file);
+  if (link && !/^https?:\/\/\S+$/.test(link) && !SLUG.test(link)) {
+    throw new PostError(file, `link is "${link}". Use a full web address (https://...) or a document id from content/media.json.`);
+  }
 
   const results = asList(data.results).map((r) => {
     const [value, ...label] = r.split('|');
@@ -130,6 +138,7 @@ export function parsePost(src, file) {
     cover: text(data, 'cover', file),
     tags: asList(data.tags),
     results,
+    link,
     draft: data.draft === true,
     body,
   };
@@ -161,7 +170,7 @@ const oneLine = (s) => String(s ?? '').replace(/\s*\r?\n\s*/g, ' ').trim();
 
 /** Turns the CMS's fields back into a post file. Always produces something parsePost accepts. */
 export function serializePost(p) {
-  const kindWord = { blog: 'blog', 'case-study': 'case study', 'dream-campaign': 'dream campaign' }[p.kind] ?? p.kind;
+  const kindWord = { blog: 'blog', 'case-study': 'case study', 'dream-campaign': 'dream campaign', 'ai-project': 'ai project' }[p.kind] ?? p.kind;
   const lines = ['---', `title: ${scalar(oneLine(p.title))}`, `kind: ${kindWord}`, `date: ${p.date}`, `summary: ${scalar(oneLine(p.summary))}`];
   if (oneLine(p.brand)) lines.push(`brand: ${scalar(oneLine(p.brand))}`);
   if (oneLine(p.role)) lines.push(`role: ${scalar(oneLine(p.role))}`);
@@ -176,6 +185,7 @@ export function serializePost(p) {
     lines.push('results:');
     for (const r of results) lines.push(`  - ${scalar(`${oneLine(r.value).replace(/\|/g, '/')} | ${oneLine(r.label)}`)}`);
   }
+  if (oneLine(p.link)) lines.push(`link: ${scalar(oneLine(p.link))}`);
   if (p.draft) lines.push('draft: true');
   lines.push('---', '');
   return `${lines.join('\n')}\n${String(p.body ?? '').replace(/\r\n/g, '\n').trim()}\n`;

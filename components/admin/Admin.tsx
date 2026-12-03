@@ -15,7 +15,7 @@ import { WorkEditor } from './WorkEditor';
 
 const TABS = [
   { id: 'work', label: 'Work' },
-  { id: 'writing', label: 'Writing' },
+  { id: 'writing', label: 'Journal' },
   { id: 'cases', label: 'Case studies' },
   { id: 'journey', label: 'Journey' },
   { id: 'site', label: 'Site text' },

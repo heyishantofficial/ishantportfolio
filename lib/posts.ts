@@ -11,7 +11,7 @@ import { Marked, type Token, type Tokens } from 'marked';
 import { type PostKind, type PostSummary } from '@/content/writing';
 import { WORKS } from '@/content/works';
 import { IS_DRAFT } from './draft';
-import { imageMeta, photoSrc, workById, type WorkView } from './media';
+import { fileSrc, imageMeta, photoSrc, workById, type WorkView } from './media';
 import { PostError, WORK_LINE, parsePost, slugify } from '../server/post-format.mjs';
 
 const POSTS_DIR = path.join(process.cwd(), 'content', 'posts');
@@ -131,10 +131,21 @@ const words = (src: string) =>
 
 const DATE_FMT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
+/** link: a web address as is, or a document id from content/media.json (its PDF). */
+function linkHref(value: string | undefined, file: string) {
+  if (!value) return undefined;
+  if (/^https?:\/\//.test(value)) return value;
+  const doc = fileSrc(value);
+  if (!doc) throw new PostError(file, `link "${value}" isn't a web address or a document id from content/media.json.`);
+  return doc;
+}
+
 function readPost(file: string): Post {
   const p = parsePost(fs.readFileSync(path.join(POSTS_DIR, file), 'utf8'), file);
   return {
     ...p,
+    link: linkHref(p.link, file),
+    hasStory: p.body.trim().length > 0,
     kind: p.kind as PostKind,
     dateLabel: DATE_FMT.format(new Date(`${p.date}T00:00:00Z`)),
     minutes: Math.max(1, Math.round(words(p.body) / 220)),
@@ -160,7 +171,13 @@ export const getPublishedPosts = (): Post[] => allPosts().filter((p) => !p.draft
 
 export const getPost = (slug: string) => getPosts().find((p) => p.slug === slug);
 
-export const summaryOf = ({ slug, kind, title, summary, date, dateLabel, minutes, brand, cover, tags, draft }: Post): PostSummary => ({
+/** Posts for the Writing page: everything except AI projects, which live on the Playground. */
+export const getWriting = (): Post[] => getPosts().filter((p) => p.kind !== 'ai-project');
+
+/** AI projects for the Playground, newest first. */
+export const getAiProjects = (): Post[] => getPosts().filter((p) => p.kind === 'ai-project');
+
+export const summaryOf = ({ slug, kind, title, summary, date, dateLabel, minutes, brand, cover, tags, link, hasStory, draft }: Post): PostSummary => ({
   slug,
   kind,
   title,
@@ -171,5 +188,7 @@ export const summaryOf = ({ slug, kind, title, summary, date, dateLabel, minutes
   brand,
   cover,
   tags,
+  link,
+  hasStory,
   draft,
 });

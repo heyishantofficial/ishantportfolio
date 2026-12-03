@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { SITE } from '@/content/site';
 import { track } from '@/lib/analytics';
 import { SOCIAL_BG, SmileyFace, socialIcon } from './ui';
@@ -10,7 +10,7 @@ import { SOCIAL_BG, SmileyFace, socialIcon } from './ui';
 const TABS = [
   { href: '/', label: 'Home', icon: '★' },
   { href: '/work', label: 'Work', icon: '▶' },
-  { href: '/writing', label: 'Writing', icon: '¶' },
+  { href: '/journal', label: 'Journal', icon: '¶' },
   { href: '/journey', label: 'Journey', icon: '✎' },
   { href: '/playground', label: 'Playground', icon: '◆' },
 ];
@@ -96,12 +96,12 @@ export function Nav() {
 
       {open ? (
         <div id="mobile-menu" className="mobile-menu">
-          {TABS.map((t) => (
-            <Link key={t.href} href={t.href} className="big" aria-current={isActive(path, t.href) ? 'page' : undefined}>
+          {TABS.map((t, i) => (
+            <Link key={t.href} href={t.href} className="big" style={{ '--i': i } as CSSProperties} aria-current={isActive(path, t.href) ? 'page' : undefined}>
               {t.label}
             </Link>
           ))}
-          <Link href="/contact" className="big">
+          <Link href="/contact" className="big" style={{ '--i': TABS.length } as CSSProperties} aria-current={path === '/contact' ? 'page' : undefined}>
             Contact
           </Link>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 20 }}>

@@ -1,17 +1,17 @@
 import { SITE } from '@/content/site';
-import { POST_KINDS, WRITING } from '@/content/writing';
+import { POST_KINDS, WRITING, isProject } from '@/content/writing';
 import { getPublishedPosts } from '@/lib/posts';
 
-// RSS for the Writing page, built with the site (out/writing/feed.xml). Drafts never appear.
+// RSS for the Journal page, built with the site (out/journal/feed.xml). Drafts never appear.
 export const dynamic = 'force-static';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export function GET() {
-  const posts = getPublishedPosts();
+  const posts = getPublishedPosts().filter((p) => !isProject(p.kind));
   const items = posts
     .map((p) => {
-      const url = `${SITE.url}/writing/${p.slug}`;
+      const url = `${SITE.url}/journal/${p.slug}`;
       const html = p.blocks.map((b) => (b.type === 'html' ? b.html : `<p><a href="${url}">Watch the work on the site.</a></p>`)).join('\n');
       return `    <item>
       <title>${esc(p.title)}</title>
@@ -29,8 +29,8 @@ export function GET() {
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>${esc(`${WRITING.title} · ${SITE.name}`)}</title>
-    <link>${SITE.url}/writing</link>
-    <atom:link href="${SITE.url}/writing/feed.xml" rel="self" type="application/rss+xml" />
+    <link>${SITE.url}/journal</link>
+    <atom:link href="${SITE.url}/journal/feed.xml" rel="self" type="application/rss+xml" />
     <description>${esc(WRITING.lede)}</description>
     <language>en-in</language>
 ${items}

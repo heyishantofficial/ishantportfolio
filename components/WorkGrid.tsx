@@ -68,32 +68,55 @@ export function WorkGrid({ items, filters }: { items: WorkView[]; filters?: Filt
 
   const shown = useMemo(() => (filter === 'all' ? items : items.filter((w) => w.category === filter)), [filter, items]);
 
+  const grid = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+
   const choose = (id: string) => {
     const apply = () => {
-      setFilter(id);
+      // Was the grid already scrolled up under the filter bar? (On a phone the bar sticks under the nav.)
+      const g = grid.current;
+      const b = bar.current;
+      const deep = Boolean(g && b && g.getBoundingClientRect().top < b.getBoundingClientRect().bottom);
+      flushSync(() => setFilter(id));
       history.replaceState(null, '', id === 'all' ? window.location.pathname : `#${id}`);
+      // Then the new list starts from its top, not somewhere in the middle. After the
+      // render, not before: otherwise the browser's scroll anchoring follows a tile
+      // to wherever it ended up in the new list.
+      if (deep && g && b) {
+        const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 64;
+        window.scrollTo({ top: g.getBoundingClientRect().top + window.scrollY - nav - b.offsetHeight - 12, behavior: 'instant' });
+      }
     };
     const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-    if (doc.startViewTransition && !reduce()) doc.startViewTransition(() => flushSync(apply));
+    if (doc.startViewTransition && !reduce()) doc.startViewTransition(apply);
     else apply();
   };
 
   return (
     <>
       {filters ? (
-        <div className="filters" role="group" aria-label="Filter work">
+        <div ref={bar} className="filters filters-sticky" role="group" aria-label="Filter work">
           {[{ id: 'all', label: 'All' }, ...filters].map((f) => {
             const count = f.id === 'all' ? items.length : items.filter((w) => w.category === f.id).length;
             if (!count) return null;
             return (
-              <button key={f.id} type="button" className="filter-chip" aria-pressed={filter === f.id} onClick={() => choose(f.id)}>
+              <button key={f.id} type="button" className="filter-chip" aria-pressed={filter === f.id} onClick={(e) => {
+                // On a phone the row scrolls sideways: centre the picked chip. Only the row
+                // moves (scrollIntoView would also scroll the page to the sticky bar's spot).
+                const chip = e.currentTarget;
+                const row = bar.current;
+                if (row && row.scrollWidth > row.clientWidth) {
+                  row.scrollTo({ left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: reduce() ? 'auto' : 'smooth' });
+                }
+                choose(f.id);
+              }}>
                 {f.label} <span className="count">{count}</span>
               </button>
             );
           })}
         </div>
       ) : null}
-      <div className="work-grid">
+      <div ref={grid} className="work-grid">
         {shown.map((item, i) => (
           <Tile key={item.id} item={item} onOpen={() => setOpen(i)} />
         ))}

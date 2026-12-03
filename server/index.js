@@ -162,6 +162,13 @@ app.use('/uploads', (_req, res) => res.status(404).end());
 
 // ---------- the site ----------
 
+// The Writing page became the Journal: old links (and the RSS feed) move with it.
+app.use((req, res, next) => {
+  const m = /^\/writing(\/[\w.-]*)?$/.exec(req.path);
+  if (!m || (req.method !== 'GET' && req.method !== 'HEAD')) return next();
+  res.redirect(301, `/journal${m[1] ?? ''}${req.originalUrl.slice(req.path.length)}`);
+});
+
 // Each page is out/<route>.html next to an out/<route>/ folder of navigation
 // data, so express.static alone would treat /work as the folder and redirect.
 // Serve the page for clean URLs, and send /work/ to /work.

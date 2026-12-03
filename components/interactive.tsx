@@ -12,34 +12,47 @@ export function AnalyticsInit() {
 
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** The big smiley: blinks on its own (CSS) and watches the pointer. */
+/** The big smiley: blinks on its own (CSS) and watches the pointer. On a touch screen it glances at each tap. */
 export function WatchingSmiley({ className = 'smiley' }: { className?: string }) {
   const wrap = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = wrap.current;
-    if (!el || reducedMotion() || !window.matchMedia('(hover: hover)').matches) return;
+    if (!el || reducedMotion()) return;
     const pupils = el.querySelector<SVGGElement>('.pupils');
     if (!pupils) return;
+    const mouse = window.matchMedia('(hover: hover)').matches;
     let x = 0;
     let y = 0;
     let queued = false;
-    const onMove = (e: PointerEvent) => {
+    let back = 0;
+    const look = () => {
+      queued = false;
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height * 0.42;
+      const a = Math.atan2(y - cy, x - cx);
+      const d = Math.min(1, Math.hypot(x - cx, y - cy) / 280);
+      // A CSS transform (in the SVG's own units) rather than the attribute, so it eases.
+      pupils.style.transform = `translate(${(Math.cos(a) * 6 * d).toFixed(2)}px, ${(Math.sin(a) * 5 * d).toFixed(2)}px)`;
+    };
+    const onPoint = (e: PointerEvent) => {
       x = e.clientX;
       y = e.clientY;
+      if (!mouse) {
+        // A glance, then back to looking at you.
+        window.clearTimeout(back);
+        back = window.setTimeout(() => (pupils.style.transform = ''), 1400);
+      }
       if (queued) return;
       queued = true;
-      requestAnimationFrame(() => {
-        queued = false;
-        const r = el.getBoundingClientRect();
-        const cx = r.left + r.width / 2;
-        const cy = r.top + r.height * 0.42;
-        const a = Math.atan2(y - cy, x - cx);
-        const d = Math.min(1, Math.hypot(x - cx, y - cy) / 280);
-        pupils.setAttribute('transform', `translate(${(Math.cos(a) * 6 * d).toFixed(2)} ${(Math.sin(a) * 5 * d).toFixed(2)})`);
-      });
+      requestAnimationFrame(look);
     };
-    window.addEventListener('pointermove', onMove, { passive: true });
-    return () => window.removeEventListener('pointermove', onMove);
+    const type = mouse ? 'pointermove' : 'pointerdown';
+    window.addEventListener(type, onPoint, { passive: true });
+    return () => {
+      window.removeEventListener(type, onPoint);
+      window.clearTimeout(back);
+    };
   }, []);
   return (
     <span ref={wrap} style={{ display: 'inline-block' }}>

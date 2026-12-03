@@ -2,16 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PostList } from '@/components/PostList';
 import { WRITING } from '@/content/writing';
-import { getPosts, summaryOf } from '@/lib/posts';
+import { getWriting, summaryOf } from '@/lib/posts';
 
 export const metadata: Metadata = {
   title: WRITING.title,
   description: WRITING.lede,
-  alternates: { canonical: '/writing', types: { 'application/rss+xml': '/writing/feed.xml' } },
+  alternates: { canonical: '/journal', types: { 'application/rss+xml': '/journal/feed.xml' } },
 };
 
-export default function WritingPage() {
-  const posts = getPosts().map(summaryOf);
+export default function JournalPage() {
+  const posts = getWriting().map(summaryOf);
   return (
     <div className="container section-tight">
       <header className="sec-head">
@@ -26,7 +26,7 @@ export default function WritingPage() {
           {posts.some((p) => !p.draft) ? (
             <>
               {' · '}
-              <a href="/writing/feed.xml" className="link-underline">
+              <a href="/journal/feed.xml" className="link-underline">
                 rss feed
               </a>
             </>

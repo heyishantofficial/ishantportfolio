@@ -3228,8 +3228,9 @@ html.first-visit {
    Small screens and fingers. Desktop is untouched: everything here sits behind a
    max-width, (hover: none) or (pointer: coarse) query. */
 
-/* The marquee see-saws as it passes; its tilted corners shouldn't make the page scroll sideways. */
-.brands-sec {
+/* Tilted and sliding pieces (the marquee, the polaroids) poke past the screen's edge. Clip them at
+   the full-width main: a phone can still be swiped sideways when only the body clips. */
+#main {
   overflow-x: clip;
 }
 

@@ -34,10 +34,12 @@ export interface Folder {
   id: string;
   label: string;
   items: WorkView[];
+  /** Its files are in the other folders too, so they're only put on the page once someone reaches for it. */
+  copies?: boolean;
 }
 
 /** How each folder lies on the shelf when it's closed. */
-const TILT = [-1.6, 1.1, -0.7, 1.7, -1.2];
+const TILT = [-1.6, 1.1, -0.7, 1.7, -1.2, 0.9];
 /** Prints that fly. The rest are below the fold, so they're simply there. */
 const MAX_FLYING = 18;
 /** Open cover and back panel side by side, and how far the cover reaches left of the folder (of its width). */
@@ -54,7 +56,7 @@ const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matc
 const px = (v: number) => `${v.toFixed(1)}px`;
 
 /**
- * The work page: one folder per category. Opening one takes its clip off, swings the
+ * The work page: one folder per category, and one with everything. Opening one takes its clip off, swings the
  * cover round and slides its files out over the table, where each opens in the player.
  *
  * At rest everything is plain CSS (app/(site)/work/folders.css) and works without
@@ -64,11 +66,11 @@ const px = (v: number) => `${v.toFixed(1)}px`;
 export function WorkFolders({ folders }: { folders: Folder[] }) {
   const [view, setView] = useState<View>({ open: null, leaving: [] });
   const [playing, setPlaying] = useState<number | null>(null);
+  const [copies, setCopies] = useState(false);
 
   const root = useRef<HTMLDivElement>(null);
   const shelf = useRef<HTMLDivElement>(null);
   const files = useRef<HTMLDivElement>(null);
-  const chips = useRef<HTMLDivElement>(null);
   // What's going on right now, for code that runs outside a render.
   const now = useRef({ open: null as string | null, flights: new Map<number, Flight>(), anims: [] as Animation[], turn: 0, width: 0, warm: new Set<number>() });
 
@@ -139,6 +141,18 @@ export function WorkFolders({ folders }: { folders: Folder[] }) {
     [...grid.children].forEach((el, i) => ((el as HTMLElement).style.gridRowEnd = `span ${Math.ceil((heights[i] + gap) / 4)}`));
   }, []);
 
+  /** Someone reaches for a folder: fetch its first pictures. */
+  const warm = useCallback(
+    (i: number) => {
+      const done = now.current.warm;
+      if (done.has(i)) return;
+      done.add(i);
+      if (folders[i].copies) setCopies(true);
+      for (const it of folders[i].items.slice(0, 10)) if (it.thumb) new Image().src = it.thumb;
+    },
+    [folders],
+  );
+
   const finish = useCallback(() => {
     const s = now.current;
     s.turn++;
@@ -147,7 +161,6 @@ export function WorkFolders({ folders }: { folders: Folder[] }) {
     s.anims = [];
     for (const f of s.flights.values()) for (const t of f.tiles) t.style.zIndex = '';
     s.flights.clear();
-    root.current?.classList.remove('is-moving');
     if (files.current) files.current.style.top = '';
   }, []);
 
@@ -187,7 +200,10 @@ export function WorkFolders({ folders }: { folders: Folder[] }) {
       // rearranged: a page that's short for a moment would lose its scroll position.
       root.current.style.minHeight = px(rootHeight);
       const leaving = still ? [] : [...movers.keys()].filter((i) => i !== next).map((i) => folders[i].id);
-      flushSync(() => setView({ open: id, leaving }));
+      flushSync(() => {
+        if (next >= 0) warm(next);
+        setView({ open: id, leaving });
+      });
       const { rests, compact } = settle(next);
       if (next >= 0) pack(gridOf(next));
       // Packing up, the files lift out of the page so the folders can have their room back.
@@ -211,7 +227,6 @@ export function WorkFolders({ folders }: { folders: Folder[] }) {
       }
       root.current.style.minHeight = '';
       if (still) return;
-      root.current.classList.add('is-moving');
 
       // 4. Measure once: the shelf, the folders, and the files that will be on screen.
       const box = shelf.current.getBoundingClientRect();
@@ -302,7 +317,7 @@ export function WorkFolders({ folders }: { folders: Folder[] }) {
       const ends = s.anims.map((a) => Number(a.effect?.getComputedTiming().endTime ?? 0));
       s.anims[ends.indexOf(Math.max(...ends))].onfinish = () => now.current.turn === turn && finish();
     },
-    [finish, folders, gridOf, pack, settle],
+    [finish, folders, gridOf, pack, settle, warm],
   );
 
   // A link like /work#ai opens that folder once the page is up.
@@ -371,22 +386,6 @@ export function WorkFolders({ folders }: { folders: Folder[] }) {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open, shut]);
-
-  // On a phone the row of names scrolls sideways: keep the open one in view.
-  useEffect(() => {
-    const row = chips.current;
-    const on = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!row || !on || row.scrollWidth <= row.clientWidth) return;
-    row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: reduced() ? 'auto' : 'smooth' });
-  }, [open]);
-
-  /** Fetch the first pictures as soon as someone reaches for a folder. */
-  const warm = (i: number) => {
-    const done = now.current.warm;
-    if (done.has(i)) return;
-    done.add(i);
-    for (const it of folders[i].items.slice(0, 10)) if (it.thumb) new Image().src = it.thumb;
-  };
 
   // A closed folder turns towards the pointer and a sheen follows it across the plastic.
   const lean = (e: PointerEvent<HTMLButtonElement>, on: boolean) => {
@@ -493,23 +492,14 @@ export function WorkFolders({ folders }: { folders: Folder[] }) {
       </div>
 
       <div ref={files} className={`wf-files${busy ? ' is-on' : ''}${busy && !open ? ' is-packing' : ''}`}>
-        <div className="wf-bar">
-          <div ref={chips} className="wf-chips" role="group" aria-label="Folders">
-            {folders.map((f) => (
-              <button key={f.id} type="button" className="filter-chip" aria-pressed={open === f.id} onPointerEnter={() => warm(folders.indexOf(f))} onClick={() => (open === f.id ? shut() : show(f.id))}>
-                {f.label} <span className="count">{f.items.length}</span>
-              </button>
-            ))}
-          </div>
-          <button type="button" className="filter-chip wf-shut" onClick={shut} aria-label="Close the folder">
-            ✕ <span>Close</span>
-          </button>
-        </div>
         <div className="wf-grids">
           {folders.map((f) => (
-            <Files key={f.id} folder={f} state={open === f.id ? 'is-open' : view.leaving.includes(f.id) ? 'is-leaving' : ''} onPlay={setPlaying} />
+            <Files key={f.id} folder={f} here={!f.copies || copies} state={open === f.id ? 'is-open' : view.leaving.includes(f.id) ? 'is-leaving' : ''} onPlay={setPlaying} />
           ))}
         </div>
+        <button type="button" className="btn wf-shut" onClick={shut}>
+          ✕ Close<span className="sr-only"> the folder</span>
+        </button>
       </div>
 
       <Lightbox items={folders.find((f) => f.id === open)?.items ?? NONE} index={playing} onIndex={setPlaying} onClose={() => setPlaying(null)} />
@@ -533,10 +523,10 @@ function Metal({ id, stops, slant = false }: { id: string; stops: string[]; slan
 }
 
 /** A folder's files on the table. Only the ones that open or close render again. */
-const Files = memo(function Files({ folder, state, onPlay }: { folder: Folder; state: string; onPlay: (n: number) => void }) {
+const Files = memo(function Files({ folder, here, state, onPlay }: { folder: Folder; here: boolean; state: string; onPlay: (n: number) => void }) {
   return (
     <ul id={`files-${folder.id}`} className={`wf-grid ${state}`} aria-label={folder.label}>
-      {folder.items.map((item, n) => (
+      {(here ? folder.items : NONE).map((item, n) => (
         <li key={item.id} className="wf-file">
           <Tile item={item} onOpen={() => onPlay(n)} />
         </li>

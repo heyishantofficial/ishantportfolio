@@ -1,7 +1,7 @@
 # heyishant.com
 
-Ishant Chauhan's portfolio. A notebook-style site: Home, Work (every piece, in one folder per category, with a
-video lightbox), four case studies, a Journal (blog posts, written case studies and dream campaigns),
+Ishant Chauhan's portfolio. A notebook-style site: Home, Work (every piece, in one folder per category
+plus one with everything, with a video lightbox), four case studies, a Journal (blog posts, written case studies and dream campaigns),
 the Journey (five episodes), a drag-around Playground and Contact. Everything on it can be edited at
 **heyishant.com/admin** (see [The CMS](#the-cms-admin)).
 

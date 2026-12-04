@@ -1,5 +1,5 @@
 /* The work folders (components/WorkFolders.tsx): frosted plastic document folders, one
-   per category. This file is what they look like at rest, shut or open; the motion in
+   per category and one with everything. This file is what they look like at rest, shut or open; the motion in
    between is keyframes from lib/folder-motion.ts. Sizes inside a folder are in cqw
    (1% of its width), so it's the same object at any size.
 
@@ -30,10 +30,10 @@
     --gap: 26px;
   }
 }
-@media (min-width: 900px) {
+@media (min-width: 1000px) {
   .wf-shelf {
-    --cols: 5;
-    --gap: clamp(18px, 2.2vw, 30px);
+    --cols: 6;
+    --gap: clamp(18px, 2vw, 26px);
     padding-block: 34px 30px;
   }
 }
@@ -71,6 +71,10 @@
 }
 .wf-sets {
   --tint: #f7c435;
+}
+.wf-all {
+  --tint: #35302a;
+  --on: #fff;
 }
 
 .wf-btn {
@@ -392,75 +396,31 @@
   contain: layout;
   pointer-events: none;
 }
-.wf-bar {
+/* Within reach however far down the files you are: at the bottom of the screen, then under the last one. */
+.wf-shut {
   position: sticky;
-  top: var(--nav-h);
-  z-index: 20;
+  /* clear of the page switcher on phones, if there is one (--deck-h) */
+  bottom: calc(max(20px, var(--deck-h, 0px)) + env(safe-area-inset-bottom, 0px));
+  z-index: 20; /* over the files, in the air too */
   display: flex;
-  align-items: center;
-  gap: 8px;
-  /* edge to edge, like the nav it sticks under (#main clips the overflow) */
-  --side: max(0px, 50vw - 50%);
-  margin: 0 calc(-1 * var(--side)) 20px;
-  padding: 10px var(--side);
-  background: rgb(251 250 246 / 0.95);
-  border-bottom: 1.5px dashed var(--line);
-  /* once the folder is past it, on its way up */
-  animation: wf-bar-in 0.3s ease 0.28s both;
+  width: fit-content;
+  margin: 28px auto 0;
+  /* once the files have landed */
+  animation: wf-shut-in 0.3s ease 0.7s backwards;
 }
-.is-packing .wf-bar {
-  opacity: 0;
-  animation: none;
-  transition: opacity 0.2s ease;
-}
-@keyframes wf-bar-in {
-  from {
-    opacity: 0;
-  }
-}
-.wf-chips {
-  position: relative;
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  gap: 8px;
-  /* room for the hover lift and the focus ring inside the scroller */
-  padding: 5px 6px;
-  margin: -5px -6px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-@media (max-width: 699px) {
-  /* the row scrolls out to the edge of the screen on one side, and fades by the button on the other */
-  .wf-chips {
-    margin-left: calc(-1 * var(--gutter));
-    padding-left: var(--gutter);
-    padding-right: 22px;
-    mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent);
-  }
-  .wf-shut span {
-    display: none;
-  }
-}
-.wf-chips::-webkit-scrollbar {
+.is-packing .wf-shut {
   display: none;
 }
-.wf-bar .filter-chip {
-  flex: none;
-}
-.wf-shut {
-  background: var(--ink);
-  color: var(--paper);
+@keyframes wf-shut-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
 }
 
 .wf-grids {
   position: relative;
   overflow-anchor: none;
-}
-.is-moving .wf-grids {
-  /* over the bar, which the files cross on their way out of the folder */
-  z-index: 21;
 }
 .wf-grid {
   display: none;

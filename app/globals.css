@@ -2648,14 +2648,15 @@ html.first-visit {
 
 .jmap {
   overflow-x: clip;
-  padding-block: clamp(48px, 7vw, 96px) clamp(56px, 8vw, 104px);
-  border-top: 1.5px dashed var(--line);
+  padding-bottom: clamp(56px, 8vw, 104px);
 }
-.jmap-head {
-  margin-bottom: clamp(24px, 4vw, 48px);
+/* No heading in between: the road sets off from under the intro's photos. */
+.journey-intro {
+  padding-bottom: 0;
 }
 .jmap-road-wrap {
   position: relative;
+  padding-top: 14px;
 }
 .jmap-road {
   position: absolute;
@@ -2929,6 +2930,7 @@ html.first-visit {
 }
 .float-item {
   position: absolute;
+  z-index: 1; /* over the road, under the films */
   left: var(--x);
   top: var(--y);
   width: var(--w);
@@ -3002,10 +3004,14 @@ html.first-visit {
   margin-inline: -1%;
 }
 @media (min-width: 820px) {
+  /* Shorter than the photos hang, so the road starts behind the middle one. */
   .intro-float {
     display: block;
-    height: 340px;
+    height: 240px;
     padding: 0;
+  }
+  .jmap-road-wrap {
+    padding-top: 60px;
   }
   .intro-float .float-item {
     position: absolute;
@@ -3171,7 +3177,7 @@ html.first-visit {
   transform: translateY(calc(var(--vp, 0) * var(--depth, 1) * -90px));
 }
 .journey-intro .float-item {
-  transform: translateY(calc(var(--vp, 0) * var(--depth, 1) * -120px));
+  transform: translateY(calc(var(--vp, 0) * var(--depth, 1) * -80px));
 }
 .journey-intro .sec-head {
   transform: translateY(calc(var(--vp, 0) * -50px));

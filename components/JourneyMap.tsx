@@ -114,16 +114,8 @@ export const STOP_SPOTS: FloatSpot[] = [
 
 export function JourneyMap({ episodes, rolls, children }: { episodes: Episode[]; rolls: FloatItem[][]; children?: ReactNode }) {
   const n = episodes.length;
-  const films = episodes.some((e) => e.film && videoSrc(e.film));
   return (
-    <section className="jmap container" aria-labelledby="jmap-title">
-      <div className="sec-head jmap-head">
-        <span className="hand">{films ? 'press play at any stop' : `${n} stops so far`}</span>
-        <h2 id="jmap-title" className="px t-2">
-          The map
-        </h2>
-      </div>
-
+    <section className="jmap container" aria-label="Episodes">
       <div className="jmap-road-wrap" style={{ '--stops': n } as CSSProperties}>
         <JourneyRoad n={n} />
 
@@ -149,7 +141,7 @@ export function JourneyMap({ episodes, rolls, children }: { episodes: Episode[];
                 <div className="jmap-text">
                   <p className="label jmap-ep">EP {e.n}</p>
                   <p className="px jmap-year">{startYear(e.period)}</p>
-                  <h3 className="jmap-title">{e.title}</h3>
+                  <h2 className="jmap-title">{e.title}</h2>
                   <p className="jmap-line">{e.logline}</p>
                   <p className="label muted jmap-meta">
                     {e.company} · {e.period}

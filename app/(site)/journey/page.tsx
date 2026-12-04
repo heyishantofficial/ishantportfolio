@@ -14,14 +14,14 @@ export const metadata: Metadata = {
 
 // Photos that don't fit beside their own stop drift around the intro instead.
 const INTRO_SPOTS: FloatSpot[] = [
-  { x: 2, y: 6, w: 132, r: -5 },
-  { x: 16, y: 34, w: 124, r: 3 },
-  { x: 30, y: 2, w: 128, r: -2 },
-  { x: 44, y: 30, w: 120, r: 4 },
-  { x: 58, y: 4, w: 130, r: -3.5 },
-  { x: 72, y: 32, w: 118, r: 2.5 },
-  { x: 85, y: 6, w: 124, r: -1.5 },
-  { x: 8, y: 62, w: 120, r: 5 },
+  { x: 2, y: 8, w: 132, r: -5 },
+  { x: 16, y: 48, w: 124, r: 3 },
+  { x: 30, y: 3, w: 128, r: -2 },
+  { x: 44, y: 44, w: 120, r: 4 },
+  { x: 58, y: 6, w: 130, r: -3.5 },
+  { x: 72, y: 45, w: 118, r: 2.5 },
+  { x: 85, y: 8, w: 124, r: -1.5 },
+  { x: 70, y: -54, w: 120, r: 4 }, // up beside the heading
 ];
 
 export default function JourneyPage() {

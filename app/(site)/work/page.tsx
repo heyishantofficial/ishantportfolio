@@ -1,7 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { WorkFolders } from '@/components/WorkFolders';
-import { CASES } from '@/content/cases';
 import { CATEGORIES } from '@/content/works';
 import { ALL_WORK } from '@/lib/media';
 import './folders.css';
@@ -19,19 +17,8 @@ export default function WorkPage() {
   return (
     <div className="container section-tight">
       <header className="sec-head">
-        <span className="hand">everything, in one place</span>
         <h1 className="px t-1">All work</h1>
-        <p className="muted lede">
-          {ALL_WORK.length} pieces, filed by kind. Open a folder, then tap anything to play it. The four I&apos;d start with:{' '}
-          {CASES.map((c, i) => (
-            <span key={c.slug}>
-              <Link href={`/work/${c.slug}`} className="link-underline">
-                {c.title}
-              </Link>
-              {i < CASES.length - 1 ? ', ' : '.'}
-            </span>
-          ))}
-        </p>
+        <p className="muted lede">Open a folder, then tap anything to play it.</p>
       </header>
       <WorkFolders folders={FOLDERS} />
       {/* Without script nothing can open a folder, so everything is already out on the table. */}

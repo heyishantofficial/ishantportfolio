@@ -219,6 +219,14 @@
       "v": "003faf7d",
       "original": true
     },
+    "ep01-film": {
+      "w": 1280,
+      "h": 720,
+      "duration": 74.3,
+      "bytes": 14843980,
+      "audio": true,
+      "v": "15aa7db3"
+    },
     "ep02-bd-times": {
       "w": 1080,
       "h": 1920,
@@ -227,6 +235,38 @@
       "audio": true,
       "v": "4b8d6ffe",
       "original": true
+    },
+    "ep02-film": {
+      "w": 1280,
+      "h": 720,
+      "duration": 97.1,
+      "bytes": 14385642,
+      "audio": true,
+      "v": "bab29723"
+    },
+    "ep03-film": {
+      "w": 1280,
+      "h": 720,
+      "duration": 87.9,
+      "bytes": 14049564,
+      "audio": true,
+      "v": "6313b049"
+    },
+    "ep04-film": {
+      "w": 1280,
+      "h": 720,
+      "duration": 101.7,
+      "bytes": 18274061,
+      "audio": true,
+      "v": "37974f7c"
+    },
+    "ep05-film": {
+      "w": 1280,
+      "h": 720,
+      "duration": 167.3,
+      "bytes": 25721538,
+      "audio": true,
+      "v": "76a274fe"
     },
     "fifth-its-fifth-sense-01": {
       "w": 720,

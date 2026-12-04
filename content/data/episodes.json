@@ -50,6 +50,7 @@
         "caption": "2018"
       }
     ],
+    "film": "ep01-film",
     "todo": [
       "Screenshot (213).png is missing from the server. Send the original to add it here."
     ]
@@ -128,6 +129,7 @@
         "caption": "tech burner"
       }
     ],
+    "film": "ep02-film",
     "todo": [
       "Your notes say this ended in both Jan 2024 and Feb 2024. Which one?"
     ]
@@ -167,6 +169,7 @@
       "Not just “does this look good?” but also “does this make sense?”"
     ],
     "cameraRoll": [],
+    "film": "ep03-film",
     "todo": [
       "No photos from Monk yet. Send 2–4 to fill this camera roll."
     ]
@@ -220,6 +223,7 @@
         "caption": "wallet mein paise"
       }
     ],
+    "film": "ep04-film",
     "todo": [
       "These are stills from your CashKaro ads. Send behind-the-scenes photos if you have them."
     ]
@@ -266,6 +270,7 @@
         "caption": "moms adapt"
       }
     ],
+    "film": "ep05-film",
     "todo": [
       "These are stills from your Emami AI ads. Send behind-the-scenes photos if you have them."
     ]

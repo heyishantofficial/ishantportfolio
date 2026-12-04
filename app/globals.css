@@ -3074,6 +3074,17 @@ html.first-visit {
   scale: 1.15;
 }
 
+/* While a film plays: straighten it, and take the traveller and the star off the picture. */
+.is-watching .jmap-traveller {
+  opacity: 0 !important; /* its opacity is set inline as you scroll */
+}
+.jmap-stop.is-playing .jmap-frame {
+  transform: none;
+}
+.jmap-stop.is-playing .jmap-spark {
+  scale: 0;
+}
+
 /* Photos pop in one after another, then drift at different speeds (parallax). */
 .jmap-live .jmap-stop .float-item {
   opacity: 0;

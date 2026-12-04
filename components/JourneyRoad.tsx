@@ -15,6 +15,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 //   .is-reached         on a stop while the road has reached it: its shapes pop
 //   --vp                on each stop and on the intro: where it sits in the viewport,
 //                       −1 (above) … 0 (centre) … 1 (below), for parallax and spin
+//
+// And it watches the films: .is-watching on the wrapper and .is-playing on the stop
+// clear the decorations off the picture while one plays.
 
 type Pt = { x: number; y: number };
 type Geo = { d: string; w: number; h: number; stops: number[] };
@@ -183,6 +186,25 @@ export function JourneyRoad({ n }: { n: number }) {
     };
   }, [geo]);
 
+  // One film at a time, with nothing on top of it. Media events don't bubble, so listen on the way down.
+  useEffect(() => {
+    const wrap = svgRef.current?.parentElement;
+    if (!wrap) return;
+    const films = [...wrap.querySelectorAll<HTMLVideoElement>('.jmap-video')];
+    const sync = (e: Event) => {
+      if (!films.includes(e.target as HTMLVideoElement)) return;
+      if (e.type === 'play') films.forEach((f) => f !== e.target && f.pause());
+      films.forEach((f) => f.closest('.jmap-stop')?.classList.toggle('is-playing', !f.paused));
+      wrap.classList.toggle('is-watching', films.some((f) => !f.paused));
+    };
+    wrap.addEventListener('play', sync, true);
+    wrap.addEventListener('pause', sync, true);
+    return () => {
+      wrap.removeEventListener('play', sync, true);
+      wrap.removeEventListener('pause', sync, true);
+    };
+  }, []);
+
   if (!geo) {
     const pinYs = Array.from({ length: n }, (_, i) => ({ x: 24, y: 100 * i + 50 }));
     return (
@@ -202,7 +224,7 @@ export function JourneyRoad({ n }: { n: number }) {
         <path className="jmap-road-ghost" d={geo.d} />
         <path ref={lineRef} className="jmap-road-line" d={geo.d} />
       </svg>
-      {/* The traveller rides above the films, so it never disappears behind one. */}
+      {/* The traveller rides above the films, so it never disappears behind one, and steps aside while one plays. */}
       <div ref={tipRef} className="jmap-traveller" style={{ opacity: 0 }} aria-hidden="true">
         <svg viewBox="-20 -20 40 40">
           <circle className="jmap-traveller-ring" r="16" />

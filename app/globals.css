@@ -2752,9 +2752,6 @@ html.first-visit {
   left: auto;
   right: 7%;
 }
-.jmap-tag {
-  display: none;
-}
 .jmap-text {
   display: grid;
   gap: 6px;
@@ -2845,27 +2842,6 @@ html.first-visit {
     grid-row: 1;
     justify-self: end;
     text-align: right;
-  }
-  .jmap-tag {
-    display: block;
-    position: absolute;
-    z-index: 2;
-    top: 50%;
-    left: -2.4em;
-    writing-mode: vertical-rl;
-    transform: translateY(-50%) rotate(180deg);
-    white-space: nowrap;
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--blue);
-  }
-  .is-right .jmap-tag {
-    left: auto;
-    right: -2.4em;
-    transform: translateY(-50%);
   }
   .jmap-end {
     justify-items: center;
@@ -3090,13 +3066,6 @@ html.first-visit {
 }
 .is-right .jmap-year {
   transform-origin: right center;
-}
-.jmap-live .jmap-tag {
-  opacity: 0;
-  transition: opacity 0.6s 0.3s;
-}
-.jmap-live .is-reached .jmap-tag {
-  opacity: 1;
 }
 .jmap-live .jmap-dot {
   border-color: rgb(43 87 214 / 0.25);

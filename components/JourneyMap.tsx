@@ -142,9 +142,6 @@ export function JourneyMap({ episodes, rolls, children }: { episodes: Episode[];
                   <div className="jmap-frame">
                     <Film e={e} />
                   </div>
-                  <span className="jmap-tag" aria-hidden="true">
-                    {e.title} •
-                  </span>
                 </div>
                 {/* The phone road's pin. A child of the stop, not of the text: the text
                     slides in with a transform, which would carry the pin along with it. */}

@@ -1049,13 +1049,17 @@ html.first-visit {
 
 .case-stack {
   display: grid;
+  /* every folder as tall as the tallest, so they stack as one size */
+  grid-auto-rows: 1fr;
   gap: 28px;
   --peek: 12px;
+  /* how tall upright media is; the phone frame and the polaroid both scale from it */
+  --media-h: clamp(190px, 60vw, 232px);
 }
 /* The folders stick under the nav (with room for the tab), each a little lower than
    the last so the tabs peek out, and the next one slides up over them. A folder
-   taller than the screen (most of them on a phone) sticks only once its bottom is
-   in view; FolderStack measures each one into --h. */
+   taller than the screen (a phone on its side) sticks only once its bottom is in
+   view; FolderStack measures each one into --h. */
 .case-stack .folder {
   position: sticky;
   top: calc(var(--nav-h) + 40px + var(--i) * var(--peek));
@@ -1065,23 +1069,39 @@ html.first-visit {
   position: relative;
   margin-top: 34px;
   border-radius: 0 16px 16px 16px;
-  padding: clamp(22px, 3.5vw, 40px);
+  padding: clamp(20px, 3.5vw, 40px);
   background: var(--ink);
   color: var(--paper);
   box-shadow: 8px 12px 0 var(--shadow);
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
   align-items: center;
   border: 1.5px solid var(--ink);
+}
+@media (max-width: 479px) {
+  .folder.is-wide {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+  }
+  /* A set width: shrink-wrapped, it would collapse until the image loads. */
+  .folder.is-wide .folder-media,
+  .folder.is-wide .frame-wide {
+    width: 100%;
+  }
+}
+@media (min-width: 600px) {
+  .case-stack {
+    --media-h: 280px;
+  }
+  .folder {
+    gap: 32px;
+  }
 }
 @media (min-width: 860px) {
   .case-stack {
     --peek: 18px;
-  }
-  .case-stack .folder {
-    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
-    min-height: 420px;
+    --media-h: 340px;
   }
 }
 .folder.c-ink { background: var(--ink); color: var(--paper); }
@@ -1108,18 +1128,15 @@ html.first-visit {
   border-radius: 8px 0 0 0;
   clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 100%, 0 100%);
 }
-.folder .when {
-  opacity: 0.8;
-}
 .folder h3 {
-  margin: 10px 0 12px;
-  font-size: clamp(2.6rem, 6vw, 4.2rem);
-}
-.folder p.one {
-  font-size: 1.05rem;
-  max-width: 46ch;
-  opacity: 0.92;
   margin: 0;
+  min-width: 0;
+  font-size: clamp(2.1rem, 10.5vw, 2.75rem);
+}
+@media (min-width: 600px) {
+  .folder h3 {
+    font-size: clamp(3rem, 6.4vw, 5.2rem);
+  }
 }
 .chip-row {
   display: flex;
@@ -1137,30 +1154,66 @@ html.first-visit {
   border-radius: 4px;
   opacity: 0.85;
 }
-.folder .view {
-  display: inline-flex;
-  margin-top: 22px;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.folder-link {
+  color: inherit;
   text-decoration: none;
-  border-bottom: 2px solid currentColor;
-  padding-bottom: 2px;
 }
-.folder .view::after {
+/* Over the media too (z-index), so a tap anywhere on the folder opens the case. */
+.folder-link::after {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: inherit;
+  z-index: 1;
+  border-radius: 0 14px 14px 14px;
+}
+.folder-link:focus-visible {
+  outline: 0;
+}
+.folder-link:focus-visible::after {
+  outline: 3px solid currentColor;
+  outline-offset: -9px;
 }
 .folder-media {
   position: relative;
   justify-self: center;
   max-width: 100%;
+  transition: scale 0.35s cubic-bezier(0.22, 1, 0.36, 1), rotate 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .folder:has(.folder-link:hover) .folder-media {
+    scale: 1.04;
+    rotate: -1.5deg;
+  }
+}
+.folder .phone {
+  width: auto;
+  height: var(--media-h);
+}
+.folder-photo {
+  width: calc(var(--media-h) * 0.62);
+}
+.folder .frame-wide {
+  width: clamp(200px, 46vw, 500px);
+}
+@media (max-width: 599px) {
+  .folder .phone {
+    border-width: 4px;
+    border-radius: 20px;
+    box-shadow: 4px 5px 0 var(--yellow);
+  }
+  .folder .phone .notch {
+    height: 9px;
+  }
+  .folder-photo {
+    width: calc(var(--media-h) * 0.56);
+  }
+  .folder-photo figcaption {
+    font-size: 1rem;
+  }
 }
 
 .result-sticker {
+  pointer-events: none;
   position: absolute;
   right: -14px;
   top: -18px;
@@ -3371,7 +3424,7 @@ html.first-visit {
     transform: rotate(var(--r, -0.6deg)) translate(2px, 3px);
     box-shadow: 3px 3px 0 var(--shadow);
   }
-  .folder:has(.view:active) {
+  .folder:has(.folder-link:active) {
     transform: translate(3px, 4px);
     box-shadow: 5px 8px 0 var(--shadow);
   }
@@ -3518,14 +3571,10 @@ html.first-visit {
   }
 }
 
-/* Featured folders on a phone are taller than the screen: finish swinging in
-   sooner, so you never read a tilted card. All episode cards land
-   together: only one and a bit are on screen, the rest are a swipe away. */
+/* All episode cards land together on a phone: only one and a bit are on screen,
+   the rest are a swipe away. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) and (max-width: 859px) {
-    .case-stack .folder {
-      animation-range: entry 0% entry 40%;
-    }
     .ep-deal .ep-card {
       animation-range: entry 10% cover 32%;
     }

@@ -21,7 +21,7 @@ export function CaseCover({ c, large = false }: { c: CaseStudy; large?: boolean 
     );
   }
   return (
-    <div style={{ width: large ? 340 : 'clamp(170px, 22vw, 240px)', maxWidth: '100%' }}>
+    <div className={large ? undefined : 'folder-photo'} style={large ? { width: 340, maxWidth: '100%' } : undefined}>
       <Polaroid id={cover.id} alt={c.title} caption={c.brand.toLowerCase()} r={4} tape="blue" />
     </div>
   );
@@ -40,28 +40,19 @@ export function ResultSticker({ c }: { c: CaseStudy }) {
   return null;
 }
 
+/** A folder on the home page: the heading and the media, nothing else. The heading's
+ *  link is stretched over the whole folder, media included (.folder-link::after). */
 export function CaseCard({ c, i }: { c: CaseStudy; i: number }) {
+  // A wide film goes under the heading on a phone; anything upright sits to its right.
+  const wide = c.cover.kind === 'youtube';
   return (
-    <article className={`folder c-${c.color}`} style={{ '--i': i } as CSSProperties}>
+    <article className={`folder c-${c.color} ${wide ? 'is-wide' : 'is-tall'}`} style={{ '--i': i } as CSSProperties}>
       <span className="tab">✦ {c.tab}</span>
-      <div style={{ minWidth: 0 }}>
-        <p className="label when" style={{ margin: 0 }}>
-          {c.brand}
-          {c.period ? ` · ${c.period}` : ''}
-        </p>
-        <h3 className="px">{c.title}</h3>
-        <p className="one">{c.oneLiner}</p>
-        <div className="chip-row">
-          {c.tags.map((t) => (
-            <span key={t} className="chip">
-              {t}
-            </span>
-          ))}
-        </div>
-        <Link className="view" href={`/work/${c.slug}`}>
-          view case ↗<span className="sr-only">: {c.title}</span>
+      <h3 className="px">
+        <Link className="folder-link" href={`/work/${c.slug}`}>
+          {c.title}
         </Link>
-      </div>
+      </h3>
       <div className="folder-media">
         <CaseCover c={c} />
         <ResultSticker c={c} />

@@ -1,6 +1,6 @@
 # heyishant.com
 
-Ishant Chauhan's portfolio. A notebook-style site: Home, Work (every piece, filterable, with a
+Ishant Chauhan's portfolio. A notebook-style site: Home, Work (every piece, in one folder per category, with a
 video lightbox), four case studies, a Journal (blog posts, written case studies and dream campaigns),
 the Journey (five episodes), a drag-around Playground and Contact. Everything on it can be edited at
 **heyishant.com/admin** (see [The CMS](#the-cms-admin)).
@@ -20,7 +20,7 @@ The old "desktop OS" site is kept at the git tag `v1-live`.
 ```
 app/(site)/          public pages (home, work, journal, journey, playground, contact)
 app/admin/           the CMS page (/admin)
-components/          Nav, Footer, WorkGrid + Lightbox, CaseCard, PlaygroundMat, small UI pieces
+components/          Nav, Footer, WorkFolders, WorkGrid + Lightbox, CaseCard, PlaygroundMat, small UI pieces
 components/admin/    the CMS's editors
 content/
   data/site.json     name, tagline, about text, skills, brands, socials, side projects

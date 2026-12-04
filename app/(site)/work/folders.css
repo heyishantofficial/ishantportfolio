@@ -1,0 +1,565 @@
+/* The work folders (components/WorkFolders.tsx): frosted plastic document folders, one
+   per category. This file is what they look like at rest, shut or open; the motion in
+   between is keyframes from lib/folder-motion.ts. Sizes inside a folder are in cqw
+   (1% of its width), so it's the same object at any size.
+
+   Kept cheap on purpose: no backdrop blur (the prints behind the plastic are a still,
+   blurred copy), no filters on anything that moves, and only transforms and opacity
+   ever change. */
+
+.wf-root {
+  position: relative;
+}
+
+/* ---------- the shelf ---------- */
+
+.wf-shelf {
+  --cols: 2;
+  --gap: 18px;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: calc(var(--gap) + 14px) var(--gap);
+  padding-block: 30px 26px;
+}
+@media (min-width: 600px) {
+  .wf-shelf {
+    --cols: 3;
+    --gap: 26px;
+  }
+}
+@media (min-width: 900px) {
+  .wf-shelf {
+    --cols: 5;
+    --gap: clamp(18px, 2.2vw, 30px);
+    padding-block: 34px 30px;
+  }
+}
+
+.wf {
+  --on: var(--ink);
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
+  aspect-ratio: 3 / 4;
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  container-type: inline-size;
+}
+.wf.is-leaving {
+  z-index: 2;
+}
+.wf.is-open {
+  z-index: 3;
+}
+.wf-campaigns {
+  --tint: #2b57d6;
+  --on: #fff;
+}
+.wf-brand {
+  --tint: #ff5f99;
+}
+.wf-youtube {
+  --tint: #ff6a35;
+}
+.wf-ai {
+  --tint: #1db873;
+}
+.wf-sets {
+  --tint: #f7c435;
+}
+
+.wf-btn {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.wf-btn:focus-visible {
+  outline-offset: 8px;
+  border-radius: 8px;
+}
+.wf-rig {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+/* Depth for the swinging cover, and only while there is one: with this on a shut folder,
+   Chrome drops the clips' gradients as soon as it tilts. */
+.wf.is-open .wf-rig,
+.wf.is-leaving .wf-rig {
+  perspective: 560cqw;
+}
+/* Drawn once, then only tilted. */
+@media (hover: hover) {
+  .wf-btn:hover .wf-rig {
+    will-change: transform;
+  }
+}
+.wf-rig > span,
+.wf-cover span {
+  display: block;
+}
+
+/* ---------- back panel and paper ---------- */
+
+.wf-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.4cqw 5cqw 5cqw 1.4cqw;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tint) 82%, #fff), var(--tint) 30%, color-mix(in srgb, var(--tint) 88%, #000));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--tint) 72%, #000),
+    0 1px 2px rgb(25 21 16 / 0.28),
+    0 16px 26px -12px rgb(25 21 16 / 0.42);
+}
+.wf-tab {
+  position: absolute;
+  left: calc(100% - 1px);
+  top: 54%;
+  width: 4cqw;
+  height: 24%;
+  border-radius: 0 3cqw 3cqw 0;
+  background: color-mix(in srgb, var(--tint) 84%, #000);
+}
+.wf-paper {
+  position: absolute;
+  left: 10cqw;
+  top: 1.5cqw;
+  width: 86cqw;
+  height: 128cqw;
+  border-radius: 1cqw;
+  background: #f1ede2;
+  box-shadow: 0 0 0 1px rgb(25 21 16 / 0.12);
+  rotate: -1.4deg;
+}
+.wf-ruled {
+  top: 3cqw;
+  background: repeating-linear-gradient(180deg, transparent 0 8.4cqw, rgb(43 87 214 / 0.16) 8.4cqw 9cqw) 0 8cqw, #fdfcf8;
+  rotate: 0.8deg;
+}
+.wf-ruled .hand {
+  position: absolute;
+  left: 11cqw;
+  top: 25cqw;
+  font-size: 13.5cqw;
+  line-height: 1.12;
+  color: var(--orange);
+  rotate: -4deg;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.wf.is-open .wf-ruled .hand {
+  opacity: 1;
+  transition-delay: 0.75s;
+}
+
+/* ---------- the prints inside ---------- */
+
+.wf-peeks,
+.wf-ghost {
+  position: absolute;
+  inset: 0;
+}
+.wf.is-open .wf-peeks {
+  opacity: 0;
+}
+.wf-print {
+  position: absolute;
+  padding: 2.9cqw 2.9cqw 8cqw;
+  border-radius: 1cqw;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(25 21 16 / 0.16), 0 2px 5px rgb(25 21 16 / 0.22);
+  transition: transform 0.5s cubic-bezier(0.25, 1.5, 0.4, 1);
+}
+.wf-print > * {
+  display: block;
+  width: 100%;
+  max-width: none;
+  object-fit: cover;
+  background: var(--chai);
+}
+/* Reaching for a folder lifts the prints out a little, the top one most. */
+.wf-btn:focus-visible .wf-print {
+  transform: translateY(calc(-12cqw + var(--n) * 2.5cqw));
+}
+@media (hover: hover) {
+  .wf:not(.is-open) .wf-btn:hover .wf-print {
+    transform: translateY(calc(-12cqw + var(--n) * 2.5cqw));
+  }
+}
+
+/* ---------- the cover ---------- */
+
+.wf-cover {
+  position: absolute;
+  inset: 0 0 0 var(--spine);
+  transform-origin: 0 50%;
+}
+.wf.is-open .wf-cover {
+  transform: rotateY(-180deg);
+}
+.wf-front,
+.wf-inside {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0.8cqw 5cqw 5cqw 0.8cqw;
+}
+/* One flat sheet with two faces. They swap by hand, while the cover is edge-on: hiding
+   the far side with backface-visibility isn't the same in every browser. */
+.wf-inside,
+.wf.is-open .wf-front,
+.wf.is-open .wf-pin {
+  opacity: 0;
+}
+.wf.is-open .wf-inside {
+  opacity: 1;
+}
+.wf-front {
+  background: #f4f0e6;
+  color: var(--on);
+}
+/* The same prints as behind the cover, so they line up: shifted back by the spine. */
+.wf-ghost {
+  left: -7cqw;
+  filter: blur(1.5cqw);
+}
+.wf-tint {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(90deg, rgb(255 255 255 / 0.34), transparent 7%, transparent 95%, rgb(255 255 255 / 0.28)),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--tint) 58%, transparent),
+      color-mix(in srgb, var(--tint) 72%, transparent) 30%,
+      color-mix(in srgb, var(--tint) 94%, transparent) 54%,
+      color-mix(in srgb, var(--tint) 96%, transparent) 82%,
+      color-mix(in srgb, var(--tint) 84%, transparent)
+    );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--tint) 70%, #000),
+    inset 0 0 0 2px rgb(255 255 255 / 0.3),
+    inset 0 0 12cqw rgb(255 255 255 / 0.16);
+}
+.wf-sheen {
+  position: absolute;
+  inset: -40%;
+  background: radial-gradient(34% 26% at 46% 38%, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.1) 50%, transparent 72%);
+  transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.wf-glare,
+.wf-shade {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.wf-glare {
+  background: linear-gradient(100deg, transparent 12%, rgb(255 255 255 / 0.75) 50%, transparent 88%);
+}
+.wf-shade {
+  background: linear-gradient(90deg, rgb(25 21 16 / 0.1), rgb(25 21 16 / 0.5));
+}
+.wf-words {
+  position: absolute;
+  left: 9cqw;
+  right: 4cqw;
+  top: 70cqw;
+  bottom: 7cqw;
+}
+.wf-no {
+  font-family: var(--font-mono);
+  font-size: max(9px, 5cqw);
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.wf-name {
+  margin-top: 4cqw;
+  font-size: 19.5cqw;
+  line-height: 0.82;
+}
+.wf-count {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  font-size: 12cqw;
+  line-height: 1;
+}
+
+.wf-inside {
+  transform: scaleX(-1);
+  border-radius: 5cqw 0.8cqw 0.8cqw 5cqw;
+  background: linear-gradient(270deg, color-mix(in srgb, var(--tint) 76%, #000), color-mix(in srgb, var(--tint) 94%, #fff) 10%, color-mix(in srgb, var(--tint) 82%, #fff));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 70%, #000), inset 0 0 10cqw rgb(255 255 255 / 0.3), 0 16px 26px -12px rgb(25 21 16 / 0.42);
+}
+/* A paper label stuck on the inside, so an open folder still says what it is. */
+.wf-label {
+  position: absolute;
+  left: 11cqw;
+  right: 13cqw;
+  top: 34cqw;
+  padding: 7cqw 6cqw 6cqw;
+  background: #fdfcf8;
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-radius: 1cqw;
+  rotate: -2deg;
+}
+.wf-label .px {
+  font-size: 15.5cqw;
+  line-height: 0.84;
+}
+.wf-label .wf-no {
+  margin-top: 5cqw;
+  padding-top: 3.4cqw;
+  border-top: 1.5px dashed var(--line);
+}
+
+.wf-spine {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--spine) + 0.5px);
+  border-radius: 1.4cqw 0 0 1.4cqw;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tint) 40%, #fff),
+    color-mix(in srgb, var(--tint) 86%, #fff) 30%,
+    color-mix(in srgb, var(--tint) 48%, #fff) 40%,
+    color-mix(in srgb, var(--tint) 92%, #000) 68%,
+    color-mix(in srgb, var(--tint) 66%, #fff) 74%,
+    color-mix(in srgb, var(--tint) 80%, #000)
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 74%, #000);
+}
+/* On the cover, so it goes round with it. */
+.wf-pin {
+  position: absolute;
+  left: 4cqw;
+  top: -3cqw;
+  width: 5.6cqw;
+  height: 22cqw;
+  overflow: visible;
+  pointer-events: none;
+}
+.wf-clip {
+  position: absolute;
+  left: 76.6cqw;
+  top: 47cqw;
+  width: 27cqw;
+  height: 14.4cqw;
+  overflow: visible;
+  pointer-events: none;
+  transform-origin: 80% 50%;
+}
+.wf.is-open .wf-clip {
+  transform: var(--clip-rest);
+}
+
+/* ---------- the files on the table ---------- */
+
+.wf-files {
+  display: none;
+  position: relative;
+  z-index: 4;
+}
+.wf-files.is-on {
+  display: block;
+}
+/* Contained and empty-sized, so files still on their way home don't make the page longer. */
+.wf-files.is-packing {
+  position: absolute;
+  inset-inline: 0;
+  height: 0;
+  contain: layout;
+  pointer-events: none;
+}
+.wf-bar {
+  position: sticky;
+  top: var(--nav-h);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* edge to edge, like the nav it sticks under (#main clips the overflow) */
+  --side: max(0px, 50vw - 50%);
+  margin: 0 calc(-1 * var(--side)) 20px;
+  padding: 10px var(--side);
+  background: rgb(251 250 246 / 0.95);
+  border-bottom: 1.5px dashed var(--line);
+  /* once the folder is past it, on its way up */
+  animation: wf-bar-in 0.3s ease 0.28s both;
+}
+.is-packing .wf-bar {
+  opacity: 0;
+  animation: none;
+  transition: opacity 0.2s ease;
+}
+@keyframes wf-bar-in {
+  from {
+    opacity: 0;
+  }
+}
+.wf-chips {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+  /* room for the hover lift and the focus ring inside the scroller */
+  padding: 5px 6px;
+  margin: -5px -6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+@media (max-width: 699px) {
+  /* the row scrolls out to the edge of the screen on one side, and fades by the button on the other */
+  .wf-chips {
+    margin-left: calc(-1 * var(--gutter));
+    padding-left: var(--gutter);
+    padding-right: 22px;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent);
+  }
+  .wf-shut span {
+    display: none;
+  }
+}
+.wf-chips::-webkit-scrollbar {
+  display: none;
+}
+.wf-bar .filter-chip {
+  flex: none;
+}
+.wf-shut {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.wf-grids {
+  position: relative;
+  overflow-anchor: none;
+}
+.is-moving .wf-grids {
+  /* over the bar, which the files cross on their way out of the folder */
+  z-index: 21;
+}
+.wf-grid {
+  display: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+  row-gap: 16px;
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wf-grid.is-open,
+.wf-grid.is-leaving {
+  display: grid;
+}
+.wf-grid.is-leaving {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+.wf-grid.is-leaving .wf-file:not([data-fly]) {
+  visibility: hidden;
+}
+/* Packed by pack(): thin rows, and each file spans as many as it needs. */
+.wf-grid[data-packed] {
+  grid-auto-rows: 4px;
+  grid-auto-flow: row dense;
+  row-gap: 0;
+}
+@media (min-width: 700px) {
+  .wf-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 20px;
+    row-gap: 20px;
+  }
+}
+@media (min-width: 1100px) {
+  .wf-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.wf-file {
+  position: relative;
+  min-width: 0;
+}
+
+/* The same tile as everywhere else, printed on white card. */
+.wf-file .tile {
+  margin: 0;
+  padding: 8px 8px 11px;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 4px 5px 0 var(--shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.wf-file .tile-media,
+.wf-file .tile:hover .tile-media,
+.wf-file .tile:active .tile-media,
+.wf-file .tile:focus-visible .tile-media {
+  border: 0;
+  border-radius: 3px;
+  box-shadow: none;
+  transform: none;
+}
+.wf-file .tile:focus-visible {
+  border-radius: 6px;
+}
+@media (hover: hover) {
+  .wf-file .tile:hover {
+    transform: translate(-2px, -3px) rotate(-0.6deg);
+    box-shadow: 7px 9px 0 var(--shadow);
+  }
+}
+@media (hover: none) {
+  .wf-file .tile:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 3px 0 var(--shadow);
+  }
+}
+@media (max-width: 699px) {
+  .wf-file .tile {
+    padding: 6px 6px 9px;
+    box-shadow: 3px 4px 0 var(--shadow);
+  }
+}
+
+/* ---------- arriving ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .wf {
+    animation: wf-deal 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(var(--i) * 60ms);
+  }
+  @keyframes wf-deal {
+    from {
+      opacity: 0;
+      translate: 0 46px;
+      rotate: 5deg;
+    }
+  }
+}

@@ -3480,17 +3480,6 @@ html.first-visit {
   .filter-chip {
     flex: none;
   }
-  /* On /work the row sticks under the nav, so switching is one tap from anywhere in the grid. */
-  .filters-sticky {
-    position: sticky;
-    top: var(--nav-h);
-    z-index: 20;
-    padding-block: 10px;
-    margin-bottom: 20px;
-    background: rgb(251 250 246 / 0.94);
-    backdrop-filter: blur(8px);
-    border-bottom: 1.5px dashed var(--line);
-  }
 
   /* Work: always two columns (a 320px phone used to get one, 30,000px tall). */
   .work-grid {

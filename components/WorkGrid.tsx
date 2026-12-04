@@ -1,11 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { useEffect, useRef, useState } from 'react';
 import { formatDuration, type WorkView } from '@/lib/media';
 import { Lightbox } from './Lightbox';
-
-type Filter = { id: string; label: string };
 
 const KIND_LABEL: Record<string, { text: string; color: string }> = {
   video: { text: '▶ video', color: 'bg-yellow' },
@@ -17,7 +14,8 @@ const KIND_LABEL: Record<string, { text: string; color: string }> = {
 const canHover = () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 const reduce = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function Tile({ item, onOpen }: { item: WorkView; onOpen: () => void }) {
+/** One piece of work: its picture, what it is, and its name. */
+export function Tile({ item, onOpen }: { item: WorkView; onOpen: () => void }) {
   const [hover, setHover] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const showPreview = hover && item.kind === 'video' && Boolean(item.preview);
@@ -30,7 +28,6 @@ function Tile({ item, onOpen }: { item: WorkView; onOpen: () => void }) {
     <button
       type="button"
       className="tile"
-      style={{ viewTransitionName: `w-${item.id}` }}
       onClick={onOpen}
       onPointerEnter={() => canHover() && !reduce() && setHover(true)}
       onPointerLeave={() => setHover(false)}
@@ -51,76 +48,17 @@ function Tile({ item, onOpen }: { item: WorkView; onOpen: () => void }) {
   );
 }
 
-/** Masonry grid of work with optional filters and a lightbox player. */
-export function WorkGrid({ items, filters }: { items: WorkView[]; filters?: Filter[] }) {
-  const [filter, setFilter] = useState('all');
+/** Masonry grid of work that opens in the player. The work page itself is components/WorkFolders.tsx. */
+export function WorkGrid({ items }: { items: WorkView[] }) {
   const [open, setOpen] = useState<number | null>(null);
-
-  // A link like /work#ai opens with that filter. Read after hydration: the page
-  // is prerendered without a hash, so starting from it would mismatch.
-  useEffect(() => {
-    if (!filters) return;
-    const fromHash = window.location.hash.slice(1);
-    // oxlint-disable-next-line react/set-state-in-effect
-    if (filters.some((f) => f.id === fromHash)) setFilter(fromHash);
-  }, [filters]);
-
-  const shown = useMemo(() => (filter === 'all' ? items : items.filter((w) => w.category === filter)), [filter, items]);
-
-  const grid = useRef<HTMLDivElement>(null);
-  const bar = useRef<HTMLDivElement>(null);
-
-  const choose = (id: string) => {
-    const apply = () => {
-      // Was the grid already scrolled up under the filter bar? (On a phone the bar sticks under the nav.)
-      const g = grid.current;
-      const b = bar.current;
-      const deep = Boolean(g && b && g.getBoundingClientRect().top < b.getBoundingClientRect().bottom);
-      flushSync(() => setFilter(id));
-      history.replaceState(null, '', id === 'all' ? window.location.pathname : `#${id}`);
-      // Then the new list starts from its top, not somewhere in the middle. After the
-      // render, not before: otherwise the browser's scroll anchoring follows a tile
-      // to wherever it ended up in the new list.
-      if (deep && g && b) {
-        const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 64;
-        window.scrollTo({ top: g.getBoundingClientRect().top + window.scrollY - nav - b.offsetHeight - 12, behavior: 'instant' });
-      }
-    };
-    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-    if (doc.startViewTransition && !reduce()) doc.startViewTransition(apply);
-    else apply();
-  };
-
   return (
     <>
-      {filters ? (
-        <div ref={bar} className="filters filters-sticky" role="group" aria-label="Filter work">
-          {[{ id: 'all', label: 'All' }, ...filters].map((f) => {
-            const count = f.id === 'all' ? items.length : items.filter((w) => w.category === f.id).length;
-            if (!count) return null;
-            return (
-              <button key={f.id} type="button" className="filter-chip" aria-pressed={filter === f.id} onClick={(e) => {
-                // On a phone the row scrolls sideways: centre the picked chip. Only the row
-                // moves (scrollIntoView would also scroll the page to the sticky bar's spot).
-                const chip = e.currentTarget;
-                const row = bar.current;
-                if (row && row.scrollWidth > row.clientWidth) {
-                  row.scrollTo({ left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: reduce() ? 'auto' : 'smooth' });
-                }
-                choose(f.id);
-              }}>
-                {f.label} <span className="count">{count}</span>
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
-      <div ref={grid} className="work-grid">
-        {shown.map((item, i) => (
+      <div className="work-grid">
+        {items.map((item, i) => (
           <Tile key={item.id} item={item} onOpen={() => setOpen(i)} />
         ))}
       </div>
-      <Lightbox items={shown} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />
+      <Lightbox items={items} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />
     </>
   );
 }

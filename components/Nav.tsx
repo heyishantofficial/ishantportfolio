@@ -115,7 +115,25 @@ export function Nav() {
             ))}
           </div>
         </nav>
-      ) : null}
+      ) : (
+        /* Phones and tablets: the same tabs, always in reach at the bottom of the screen.
+           Outside the header, whose blur would pin a fixed child to it. */
+        <nav className="deck" aria-label="Pages">
+          {TABS.map((t) => (
+            <Link
+              key={t.href}
+              href={t.href}
+              aria-current={isActive(path, t.href) ? 'page' : undefined}
+              // Already here: back to the top, as in any app.
+              onClick={() => path === t.href && window.scrollTo({ top: 0 })}
+            >
+              {/* U+FE0E: draw the symbol as text, never as an emoji. */}
+              <span aria-hidden="true">{`${t.icon}\uFE0E`}</span>
+              {t.label}
+            </Link>
+          ))}
+        </nav>
+      )}
     </>
   );
 }

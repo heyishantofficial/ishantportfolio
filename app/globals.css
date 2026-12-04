@@ -49,6 +49,8 @@
   --soft-shadow: rgb(25 21 16 / 0.14);
   --tape: rgb(247 201 72 / 0.62);
   --nav-h: 64px;
+  /* what the page switcher covers at the bottom of a phone (.deck), with a little air */
+  --deck-h: 80px;
   --gutter: max(20px, env(safe-area-inset-left, 0px));
   --gutter-r: max(20px, env(safe-area-inset-right, 0px));
   color-scheme: light;
@@ -69,6 +71,7 @@ html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: calc(var(--nav-h) + 16px);
+  scroll-padding-bottom: var(--deck-h);
   /* No grey flash on tap: buttons and cards have their own pressed states. */
   -webkit-tap-highlight-color: transparent;
 }
@@ -595,6 +598,77 @@ a {
   }
 }
 
+/* The page switcher on phones and tablets: the header's tabs, at the bottom of the screen. */
+.deck {
+  position: fixed;
+  z-index: 38;
+  left: 50%;
+  bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px));
+  translate: -50% 0;
+  display: flex;
+  gap: 2px;
+  width: min(100% - 24px, 460px);
+  padding: 4px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.deck a {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 4px;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+.deck a span {
+  font-size: 0.9rem;
+}
+.deck a:active {
+  background: var(--paper-2);
+}
+.deck a[aria-current='page'] {
+  background: var(--yellow);
+}
+@media (max-width: 359px) {
+  .deck a {
+    padding-inline: 2px;
+    font-size: 0.6rem;
+    letter-spacing: 0;
+  }
+}
+/* A phone on its side is short: one slim line. */
+@media (max-height: 480px) {
+  :root {
+    --deck-h: 60px;
+  }
+  .deck a {
+    flex-direction: row;
+    gap: 6px;
+    min-height: 36px;
+  }
+}
+@media (min-width: 900px) {
+  :root {
+    --deck-h: 0px;
+  }
+  .deck {
+    display: none;
+  }
+}
+
 .mobile-menu {
   position: fixed;
   inset: var(--nav-h) 0 0 0;
@@ -1063,7 +1137,7 @@ html.first-visit {
 .case-stack .folder {
   position: sticky;
   top: calc(var(--nav-h) + 40px + var(--i) * var(--peek));
-  top: min(calc(var(--nav-h) + 40px + var(--i) * var(--peek)), calc(100svh - var(--h, 0px) - 16px));
+  top: min(calc(var(--nav-h) + 40px + var(--i) * var(--peek)), calc(100svh - var(--h, 0px) - max(16px, var(--deck-h))));
 }
 .folder {
   position: relative;
@@ -1478,7 +1552,7 @@ html.first-visit {
 
 .footer {
   border-top: 1.5px dashed var(--line);
-  padding-block: 40px calc(40px + env(safe-area-inset-bottom, 0px));
+  padding-block: 40px calc(40px + var(--deck-h) + env(safe-area-inset-bottom, 0px));
 }
 /* ---------- work grid ---------- */
 

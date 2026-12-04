@@ -4,7 +4,7 @@ export function Footer() {
   return (
     <footer className="footer">
       <div className="container">
-        <div style={{ display: 'grid', gap: 8 }}>
+        <div style={{ display: 'grid', gap: 8, justifyItems: 'center', textAlign: 'center' }}>
           <p className="px t-3" style={{ margin: 0 }}>
             {SITE.name}
           </p>

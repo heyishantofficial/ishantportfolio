@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { initAnalytics, track } from '@/lib/analytics';
 import { SmileyFace } from './ui';
 
@@ -112,6 +112,30 @@ export function CopyEmail({ email, where }: { email: string; where: string }) {
         ) : null}
       </span>
     </span>
+  );
+}
+
+/** The featured folders, which stick and pile up as you scroll. Each folder's height
+ *  goes into --h, so one taller than the screen sticks only once its bottom is in view
+ *  (see .case-stack in globals.css) and none of it ends up hidden under the next. */
+export function FolderStack({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const stack = ref.current;
+    if (!stack || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      for (const e of entries) {
+        const el = e.target as HTMLElement;
+        el.style.setProperty('--h', `${Math.ceil(e.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight)}px`);
+      }
+    });
+    for (const folder of stack.children) ro.observe(folder);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className="case-stack">
+      {children}
+    </div>
   );
 }
 

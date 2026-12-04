@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { CaseCard } from '@/components/CaseCard';
-import { CopyEmail, WatchingSmiley } from '@/components/interactive';
+import { CopyEmail, FolderStack, WatchingSmiley } from '@/components/interactive';
 import { PixelLetters, Polaroid, SOCIAL_BG, Sticker, Ticket, socialIcon } from '@/components/ui';
 import { CASES } from '@/content/cases';
 import { EPISODES } from '@/content/episodes';
@@ -14,8 +14,8 @@ function Hero() {
   return (
     <section className="hero container" aria-labelledby="hero-name">
       <div className="hero-inner">
-        <Polaroid id="me-bw" className="hero-float left float-y" r={-6} caption="hi, it's me" alt="Ishant, black and white portrait" />
-        <Polaroid id="me-cat" className="hero-float right float-y late" r={5} tape="pink" caption="me & my manager" alt="Ishant pulling a face behind a cat" />
+        <Polaroid id="me-bw" className="hero-float left float-y" r={-6} caption="hi, it's me" alt="Ishant, black and white portrait" sizes="(max-width: 659px) 132px, 180px" eager />
+        <Polaroid id="me-cat" className="hero-float right float-y late" r={5} tape="pink" caption="me & my manager" alt="Ishant pulling a face behind a cat" sizes="(max-width: 659px) 132px, 180px" eager />
 
         <p className="hand intro enter-rise" style={v({ '--i': 0 })}>
           my name is
@@ -81,11 +81,11 @@ function Featured() {
         </h2>
         <p className="muted lede">A few things I helped make: campaigns, channels and ads that had to perform.</p>
       </header>
-      <div className="case-stack">
+      <FolderStack>
         {CASES.map((c, i) => (
           <CaseCard key={c.slug} c={c} i={i} />
         ))}
-      </div>
+      </FolderStack>
       <div style={{ marginTop: 56, display: 'flex', justifyContent: 'center' }}>
         <Link className="btn" href="/work">
           see all {ALL_WORK.length} pieces ↗

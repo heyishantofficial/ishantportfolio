@@ -40,7 +40,7 @@ export function FloatPile({ items, spots, className = '' }: { items: FloatItem[]
               }
             >
               <figure className={`polaroid tape ${TAPES[i % TAPES.length]}`} style={{ '--ratio': item.shape === 'wide' ? '4 / 3' : '4 / 5' } as CSSProperties}>
-                {item.thumb ? <img src={item.thumb} alt={item.caption ?? item.title} loading="lazy" decoding="async" /> : null}
+                {item.thumb ? <img src={item.thumb} alt="" loading="lazy" decoding="async" /> : null}
                 {item.kind === 'video' || item.kind === 'youtube' ? (
                   <span className="play-badge" aria-hidden="true" style={{ bottom: 34 }}>
                     <span>▶</span>

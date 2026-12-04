@@ -63,6 +63,22 @@ const Spark = ({ color }: { color: string }) => (
   </svg>
 );
 
+const CARD: Record<Episode['color'], string> = {
+  yellow: 'var(--yellow)',
+  mint: 'var(--mint)',
+  pink: 'var(--blush)',
+  sky: 'var(--sky)',
+  sand: 'var(--sand)',
+};
+
+/** The clips on each card's little editing timeline (relative lengths). */
+const CUTS = [
+  [3, 1, 2, 4, 1, 2],
+  [2, 4, 1, 1, 3, 2],
+  [1, 2, 2, 5, 1, 1],
+  [4, 1, 3, 1, 2, 1],
+];
+
 function Film({ e }: { e: Episode }) {
   const src = e.film ? videoSrc(e.film) : undefined;
   if (src) {
@@ -70,14 +86,19 @@ function Film({ e }: { e: Episode }) {
       <video className="jmap-video" src={src} poster={posterSrc(e.film!)} controls preload="none" playsInline aria-label={`EP ${e.n} · ${e.title}`} />
     );
   }
+  // No film yet: a title card from the edit. No play button, because there's nothing to play.
   return (
-    <div className="jmap-placeholder" role="img" aria-label={`EP ${e.n} film, coming soon`}>
-      <span className="jmap-play" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
-        </svg>
+    <div className="jmap-card" style={{ '--card': CARD[e.color] } as CSSProperties}>
+      <span className="label">EP {e.n} · film in the edit</span>
+      <span className="px jmap-card-title balance" aria-hidden="true">
+        {e.title}
       </span>
-      <span className="label">EP {e.n} · film coming soon</span>
+      <span className="jmap-cut" aria-hidden="true">
+        {CUTS[Number(e.n) % CUTS.length].map((w, i) => (
+          <i key={i} style={{ flexGrow: w }} />
+        ))}
+        <b />
+      </span>
     </div>
   );
 }
@@ -93,10 +114,11 @@ export const STOP_SPOTS: FloatSpot[] = [
 
 export function JourneyMap({ episodes, rolls, children }: { episodes: Episode[]; rolls: FloatItem[][]; children?: ReactNode }) {
   const n = episodes.length;
+  const films = episodes.some((e) => e.film && videoSrc(e.film));
   return (
     <section className="jmap container" aria-labelledby="jmap-title">
       <div className="sec-head jmap-head">
-        <span className="hand">press play at any stop</span>
+        <span className="hand">{films ? 'press play at any stop' : `${n} stops so far`}</span>
         <h2 id="jmap-title" className="px t-2">
           The map
         </h2>

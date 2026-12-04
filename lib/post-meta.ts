@@ -16,7 +16,8 @@ export function postMetadata(p: Post): Metadata {
       publishedTime: p.date,
       authors: [SITE.name],
       tags: p.tags,
-      ...(p.cover ? { images: [{ url: p.cover, alt: p.title }] } : {}),
+      // A page's own openGraph replaces the site's, so without a cover it needs the site's picture again.
+      images: p.cover ? [{ url: p.cover, alt: p.title }] : [{ url: '/og.png', width: 1200, height: 630, alt: `${SITE.name}, ${SITE.role}` }],
     },
   };
 }

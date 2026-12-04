@@ -95,7 +95,7 @@ export function Nav() {
       </header>
 
       {open ? (
-        <div id="mobile-menu" className="mobile-menu">
+        <nav id="mobile-menu" className="mobile-menu" aria-label="Menu">
           {TABS.map((t, i) => (
             <Link key={t.href} href={t.href} className="big" style={{ '--i': i } as CSSProperties} aria-current={isActive(path, t.href) ? 'page' : undefined}>
               {t.label}
@@ -114,7 +114,7 @@ export function Nav() {
               </a>
             ))}
           </div>
-        </div>
+        </nav>
       ) : null}
     </>
   );

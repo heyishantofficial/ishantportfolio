@@ -6,6 +6,7 @@ import { CaseCover } from '@/components/CaseCard';
 import { DraftNote } from '@/components/ui';
 import { PolaroidRoll, WorkGrid } from '@/components/WorkGrid';
 import { CASES, caseBySlug } from '@/content/cases';
+import { EPISODES } from '@/content/episodes';
 import { ALL_WORK, rollItem } from '@/lib/media';
 
 export const dynamicParams = false;
@@ -44,8 +45,10 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
     { k: 'Pieces', v: String(works.length) },
   ].filter(Boolean) as { k: string; v: string }[];
 
+  // The same photos have proper captions in the Journey's camera roll.
+  const captions = new Map(EPISODES.flatMap((e) => e.cameraRoll).map((r) => [r.id, r.caption]));
   const bts = (c.bts ?? [])
-    .map((id) => rollItem(id, id.replace(/^ep0\d-/, '').replace(/-/g, ' ')))
+    .map((id) => rollItem(id, captions.get(id) ?? id.replace(/^ep0\d-/, '').replace(/-/g, ' ')))
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
 
   return (
@@ -134,7 +137,7 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
 
       <Link href={`/work/${next.slug}`} className="next-case" style={{ borderTop: '1.5px dashed var(--line)' }}>
         <span className="label muted">next case</span>
-        <span className="px t-2">{next.title} →</span>
+        <span className="px t-2">{next.title}&nbsp;→</span>
         <span className="muted">{next.brand}</span>
       </Link>
     </article>

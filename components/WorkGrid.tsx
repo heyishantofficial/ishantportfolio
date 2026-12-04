@@ -34,7 +34,6 @@ function Tile({ item, onOpen }: { item: WorkView; onOpen: () => void }) {
       onClick={onOpen}
       onPointerEnter={() => canHover() && !reduce() && setHover(true)}
       onPointerLeave={() => setHover(false)}
-      aria-label={`${item.title}${item.brand ? `, ${item.brand}` : ''}. Open ${item.kind === 'image' ? 'photo' : 'player'}`}
     >
       <span className="tile-media" style={{ aspectRatio: `${item.w} / ${item.h}` }}>
         {item.thumb ? <img src={item.thumb} alt="" loading="lazy" decoding="async" /> : null}
@@ -143,7 +142,7 @@ export function PolaroidRoll({ items, className = 'camera-roll' }: { items: (Wor
             aria-label={`Open ${item.caption ?? item.title}`}
           >
             <figure className={`polaroid tape ${tapes[i % tapes.length]}`} style={{ ['--r' as string]: `${tilts[i % tilts.length]}deg`, ['--ratio' as string]: item.shape === 'wide' ? '4 / 3' : '4 / 5' }}>
-              {item.thumb ? <img src={item.thumb} alt={item.caption ?? item.title} loading="lazy" decoding="async" /> : null}
+              {item.thumb ? <img src={item.thumb} alt="" loading="lazy" decoding="async" /> : null}
               {item.kind === 'video' || item.kind === 'youtube' ? (
                 <span className="play-badge" aria-hidden="true" style={{ bottom: 40 }}>
                   <span>▶</span>

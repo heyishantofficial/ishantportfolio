@@ -14,8 +14,8 @@ function Hero() {
   return (
     <section className="hero container" aria-labelledby="hero-name">
       <div className="hero-inner">
-        <Polaroid id="me-bw" className="hero-float left float-y" r={-6} caption="hi, it's me" alt="Ishant, black and white portrait" eager />
-        <Polaroid id="me-cat" className="hero-float right float-y late" r={5} tape="pink" caption="me & my manager" alt="Ishant pulling a face behind a cat" eager />
+        <Polaroid id="me-bw" className="hero-float left float-y" r={-6} caption="hi, it's me" alt="Ishant, black and white portrait" />
+        <Polaroid id="me-cat" className="hero-float right float-y late" r={5} tape="pink" caption="me & my manager" alt="Ishant pulling a face behind a cat" />
 
         <p className="hand intro enter-rise" style={v({ '--i': 0 })}>
           my name is
@@ -43,7 +43,7 @@ function WhatsUp() {
   return (
     <section className="section container whatsup-sec" aria-label="About me">
       <div className="whatsup">
-        <Polaroid id="ep02-200k" className="wp-a reveal" r={-4} caption="200K at house of growth" alt="The House of Growth team celebrating 200K followers" />
+        <Polaroid id="ep02-200k" className="wp-a reveal" r={-4} caption="200K at house of growth" alt="The House of Growth team celebrating 200K followers" eager />
         <div className="whatsup-text reveal">
           <p className="hand big">{SITE.aboutShort.join(' ')}</p>
           <div className="tickets">
@@ -65,7 +65,7 @@ function WhatsUp() {
             follow the journey ↗
           </Link>
         </div>
-        <Polaroid id="ep02-play-button" className="wp-b reveal" r={4} tape="blue" caption="the silver play button" alt="The House of Growth team holding the YouTube Silver Play Button" />
+        <Polaroid id="ep02-play-button" className="wp-b reveal" r={4} tape="blue" caption="the silver play button" alt="The House of Growth team holding the YouTube Silver Play Button" eager />
       </div>
     </section>
   );
@@ -105,9 +105,9 @@ function JourneyStrip() {
         </h2>
         <p className="muted">Five episodes, from editing a friend&apos;s videos to AI-led creative for brands. Swipe through, or follow the map.</p>
       </header>
-      <div className="ep-strip" role="list">
+      <div className="ep-strip">
         {EPISODES.map((e, i) => (
-          <Link key={e.slug} role="listitem" href={`/journey#${e.slug}`} className="ep-card" style={v({ '--r': `${[-1.5, 1, -0.5, 1.5, -1][i]}deg`, '--i': i })}>
+          <Link key={e.slug} href={`/journey#${e.slug}`} className="ep-card" style={v({ '--r': `${[-1.5, 1, -0.5, 1.5, -1][i]}deg`, '--i': i })}>
             <span className="top">
               <span className="px num">EP {e.n}</span>
               <Sticker color={e.color} r={4}>

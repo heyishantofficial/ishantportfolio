@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { formatDuration, ytEmbedUrl, ytWatchUrl, type WorkView } from '@/lib/media';
 
@@ -11,12 +11,18 @@ type Swipe = { x: number; y: number; dx: number; dy: number };
  * ← and → move through the list. On a phone, swipe sideways to move and
  * down to close. Media mounts only while open, so nothing downloads until
  * someone asks for it.
+ *
+ * A touch that lands on a YouTube embed never reaches this page, so on a touch
+ * screen a YouTube piece is its thumbnail (swipeable) until it's tapped.
  */
 export function Lightbox({ items, index, onIndex, onClose }: { items: WorkView[]; index: number | null; onIndex: (i: number) => void; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const swipe = useRef<Swipe | null>(null);
   const item = index === null ? null : items[index];
+  // The YouTube piece that was tapped to play. Moving on or closing forgets it.
+  const [playing, setPlaying] = useState<string | null>(null);
+  const embed = item?.kind === 'youtube' && (playing === item.id || !window.matchMedia('(hover: none)').matches);
 
   useEffect(() => {
     const d = dialog.current;
@@ -28,10 +34,15 @@ export function Lightbox({ items, index, onIndex, onClose }: { items: WorkView[]
   const go = useCallback(
     (step: number) => {
       if (index === null) return;
+      setPlaying(null);
       onIndex((index + step + items.length) % items.length);
     },
     [index, items.length, onIndex],
   );
+  const close = () => {
+    setPlaying(null);
+    onClose();
+  };
 
   useEffect(() => {
     if (index === null) return;
@@ -88,7 +99,7 @@ export function Lightbox({ items, index, onIndex, onClose }: { items: WorkView[]
     if (!s) return;
     const { dx, dy } = s;
     if (items.length > 1 && Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.3) go(dx < 0 ? 1 : -1);
-    else if (dy > 110 && dy > Math.abs(dx) * 1.3) onClose();
+    else if (dy > 110 && dy > Math.abs(dx) * 1.3) close();
   };
 
   useEffect(() => {
@@ -101,9 +112,9 @@ export function Lightbox({ items, index, onIndex, onClose }: { items: WorkView[]
       ref={dialog}
       className="lightbox"
       aria-label={item ? item.title : 'Player'}
-      onClose={onClose}
+      onClose={close}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) close();
       }}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
@@ -114,10 +125,17 @@ export function Lightbox({ items, index, onIndex, onClose }: { items: WorkView[]
       }}
     >
       {item ? (
-        <div ref={body} className="lb-body" onClick={(e) => e.target === e.currentTarget && onClose()}>
+        <div ref={body} className="lb-body" onClick={(e) => e.target === e.currentTarget && close()}>
           <div className={`lb-stage ${item.shape}`} key={item.id}>
             {item.kind === 'video' && item.full ? (
               <video src={item.full} poster={item.thumb} controls autoPlay playsInline />
+            ) : item.kind === 'youtube' && item.youtubeId && !embed ? (
+              <button type="button" className="lb-poster" onClick={() => setPlaying(item.id)} aria-label={`Play ${item.title}`}>
+                {item.thumb ? <img src={item.thumb} alt="" draggable={false} /> : null}
+                <span className="play-badge" aria-hidden="true">
+                  <span>▶</span>
+                </span>
+              </button>
             ) : item.kind === 'youtube' && item.youtubeId ? (
               <iframe
                 src={ytEmbedUrl(item.youtubeId)}
@@ -149,7 +167,7 @@ export function Lightbox({ items, index, onIndex, onClose }: { items: WorkView[]
           </div>
         </div>
       ) : null}
-      <button type="button" className="lb-btn lb-close" onClick={onClose} aria-label="Close">
+      <button type="button" className="lb-btn lb-close" onClick={close} aria-label="Close">
         ✕
       </button>
       {items.length > 1 ? (

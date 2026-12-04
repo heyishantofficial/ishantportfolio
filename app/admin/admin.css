@@ -41,7 +41,6 @@
   padding: 10px max(16px, env(safe-area-inset-left, 0px));
   background: rgb(251 250 246 / 0.92);
   backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   border-bottom: 1.5px dashed var(--line);
 }
 .cms-brand {

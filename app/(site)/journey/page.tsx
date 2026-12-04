@@ -33,19 +33,19 @@ export default function JourneyPage() {
 
   return (
     <>
-      <div className="timeline" aria-hidden="true">
+      <div className="timeline">
         <div className="container timeline-inner">
           <span className="label">season 1</span>
-          <span className="timeline-track">
+          <span className="timeline-track" aria-hidden="true">
             <span className="timeline-fill" />
           </span>
-          <span className="timeline-marks">
+          <nav className="timeline-marks" aria-label="Episodes">
             {EPISODES.map((e) => (
-              <a key={e.slug} href={`#${e.slug}`} tabIndex={-1}>
+              <a key={e.slug} href={`#${e.slug}`}>
                 EP{e.n}
               </a>
             ))}
-          </span>
+          </nav>
         </div>
       </div>
 

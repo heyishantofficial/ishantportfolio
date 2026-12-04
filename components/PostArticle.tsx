@@ -181,7 +181,7 @@ export function PostArticle({ p }: { p: Post }) {
       {next ? (
         <Link href={postPath(next)} className="next-case" style={{ borderTop: '1.5px dashed var(--line)' }}>
           <span className="label muted">{project ? 'next project' : `keep reading · ${POST_KINDS[next.kind].label}`}</span>
-          <span className="px t-3 balance">{next.title} →</span>
+          <span className="px t-3 balance">{next.title}&nbsp;→</span>
           <span className="muted">{next.summary}</span>
         </Link>
       ) : (

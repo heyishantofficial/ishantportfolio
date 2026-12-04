@@ -40,7 +40,7 @@ export default function PlaygroundPage() {
     { key: 'ai-sleep', x: 52, y: 31, m: { x: 4, y: 76 }, node: <div style={{ width: 210 }}><Polaroid id="ai-me-sleep" alt="AI-made picture of Ishant asleep on a keyboard" caption="AI me, after a deadline" r={-4} /></div> },
     { key: 'set-hog', x: 75, y: 35, m: { x: 49, y: 48 }, node: <div style={{ width: 230 }}><Polaroid id="set-hog" alt="The House of Growth set" caption="house of growth set" r={3} tape="pink" /></div> },
     { key: 'ai-retro', x: 27, y: 55, m: { x: 3, y: 39 }, node: <div style={{ width: 190 }}><Polaroid id="ai-me-retro" alt="AI-made picture of Ishant in front of old computer screens" caption="AI me, hacking (not really)" r={5} tape="blue" /></div> },
-    ...idea('note-3', idea3, 77, 64, { x: 50, y: 63 }, 2, 'var(--mint)'),
+    ...idea('note-3', idea3, 77, 64, { x: 50, y: 69 }, 2, 'var(--mint)'),
   ];
 
   const projects = getAiProjects().map(summaryOf);

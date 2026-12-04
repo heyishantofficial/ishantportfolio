@@ -293,7 +293,7 @@ export function JourneyEditor({ onDirty }: { onDirty: (d: boolean) => void }) {
     { key: 'period', label: 'When', type: 'text', required: true, placeholder: 'Feb 2026 – now' },
     { key: 'logline', label: 'One line', type: 'textarea', rows: 2, required: true, help: 'On the home page’s journey strip.' },
     { key: 'color', label: 'Colour', type: 'select', required: true, options: ['yellow', 'mint', 'pink', 'sky', 'sand'].map((c) => ({ value: c, label: c })) },
-    { key: 'film', label: 'Map film (video id)', type: 'text', placeholder: 'ep-01-film', help: 'The short animated film on the journey map. Upload it with npm run media:push, then put its id here. Empty shows a “coming soon” frame.' },
+    { key: 'film', label: 'Map film (video id)', type: 'text', placeholder: 'ep-01-film', help: 'The short animated film on the journey map. Upload it with npm run media:push, then put its id here. Empty shows a title card that says the film is in the edit.' },
     { key: 'story', label: 'The story', type: 'paragraphs', required: true },
     { key: 'notes', label: 'Margin notes', type: 'lines', help: 'Up to two short quotes, shown in blue beside the story.' },
     {

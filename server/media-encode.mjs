@@ -119,12 +119,23 @@ export async function toWebp(input, output, width, quality = 78) {
 }
 
 /**
+ * The small copy of a poster, photo or thumbnail, for tiles and phones. Returns both
+ * widths, [small, normal]: media.json keeps them as `thumb`, and the pages' srcset uses them.
+ */
+export async function smallCopy(normal, out, maxWidth) {
+  const { w, h } = await probe(normal);
+  const width = Math.min(w, maxWidth ?? (h > w ? 360 : 480));
+  await toWebp(normal, out, width, 74);
+  return [width, w];
+}
+
+/**
  * A video → 720p H.264 (or the original, re-packed, when that's smaller), a 5 s
- * muted 360p preview loop and a WebP poster. Returns the media.json entry.
+ * muted 360p preview loop and a WebP poster in two sizes. Returns the media.json entry.
  * onProgress(0..1) follows the main encode.
  */
-export async function encodeVideo(src, { full, preview, poster, tmpDir, preset = 'medium', onProgress }) {
-  for (const f of [full, preview, poster]) await fsp.mkdir(path.dirname(f), { recursive: true });
+export async function encodeVideo(src, { full, preview, poster, posterSmall, tmpDir, preset = 'medium', onProgress }) {
+  for (const f of [full, preview, poster, posterSmall]) await fsp.mkdir(path.dirname(f), { recursive: true });
   const p = await probe(src);
   if (!p.duration || p.still) throw new Error('This looks like a photo, not a video.');
   const vertical = p.h > p.w;
@@ -141,7 +152,7 @@ export async function encodeVideo(src, { full, preview, poster, tmpDir, preset =
   // Everything is written next to its final name first and moved into place at
   // the end, so a failed encode never leaves a half-written file (or replaces a good one).
   const tag = crypto.randomBytes(4).toString('hex');
-  const tmp = { full: `${full}.${tag}.mp4`, preview: `${preview}.${tag}.mp4`, poster: `${poster}.${tag}.webp` };
+  const tmp = { full: `${full}.${tag}.mp4`, preview: `${preview}.${tag}.mp4`, poster: `${poster}.${tag}.webp`, posterSmall: `${posterSmall}.${tag}.webp` };
   const frame = path.join(tmpDir, `${tag}.png`);
   try {
     await ffmpeg(
@@ -159,6 +170,7 @@ export async function encodeVideo(src, { full, preview, poster, tmpDir, preset =
 
     await ffmpeg(['-ss', String(Math.min(1, p.duration / 3)), '-i', src, '-frames:v', '1', frame]);
     await toWebp(frame, tmp.poster, vertical ? 720 : 960, 72);
+    const thumb = await smallCopy(tmp.poster, tmp.posterSmall);
 
     const out = await probe(tmp.full);
     const entry = {
@@ -168,26 +180,29 @@ export async function encodeVideo(src, { full, preview, poster, tmpDir, preset =
       bytes: await fileSize(tmp.full),
       audio: Boolean(p.audioCodec),
       v: await fileHash(tmp.full),
+      thumb,
       ...(kept ? { original: true } : {}),
     };
     await fsp.rename(tmp.full, full);
     await fsp.rename(tmp.preview, preview);
     await fsp.rename(tmp.poster, poster);
+    await fsp.rename(tmp.posterSmall, posterSmall);
     return entry;
   } finally {
     await Promise.all([...Object.values(tmp), frame].map((f) => fsp.rm(f, { force: true })));
   }
 }
 
-/** A photo → WebP at 1280 and 640 px wide (never upscaled). Returns the media.json entry. */
-export async function encodeImage(src, { big, small, tmpDir }) {
+/** A photo → WebP at 1280, 640 and 320 px wide (never upscaled). Returns the media.json entry. */
+export async function encodeImage(src, { big, medium, small, tmpDir }) {
   const input = await uprightPng(src, tmpDir);
   try {
     const p = await probe(input);
     await toWebp(input, big, Math.min(1280, p.w));
-    await toWebp(input, small, Math.min(640, p.w));
+    await toWebp(input, medium, Math.min(640, p.w));
+    await toWebp(input, small, Math.min(320, p.w), 74);
     const out = await probe(big);
-    return { w: out.w, h: out.h, v: await fileHash(big) };
+    return { w: out.w, h: out.h, v: await fileHash(big), thumb: [Math.min(320, p.w), Math.min(640, p.w)] };
   } finally {
     if (input !== src) await fsp.rm(input, { force: true });
   }
@@ -209,8 +224,8 @@ export async function encodePostImage(src, out, { tmpDir, maxWidth = 1600 }) {
   }
 }
 
-/** A YouTube video's thumbnail, cropped to the video's real shape. Returns the media.json entry, or null. */
-export async function youtubeThumb(id, short, out, { tmpDir }) {
+/** A YouTube video's thumbnail, cropped to the video's real shape, in two sizes. Returns the media.json entry, or null. */
+export async function youtubeThumb(id, short, out, small, { tmpDir }) {
   let buf = null;
   for (const name of ['maxresdefault', 'sddefault', 'hqdefault']) {
     const res = await fetch(`https://i.ytimg.com/vi/${id}/${name}.jpg`).catch(() => null);
@@ -231,7 +246,8 @@ export async function youtubeThumb(id, short, out, { tmpDir }) {
   await toWebp(png, out, short ? 540 : 960, 74);
   await Promise.all([fsp.rm(jpg, { force: true }), fsp.rm(png, { force: true })]);
   const p = await probe(out);
-  return { w: p.w, h: p.h, short: Boolean(short) };
+  const thumb = await smallCopy(out, small);
+  return { w: p.w, h: p.h, short: Boolean(short), v: await fileHash(out), thumb };
 }
 
 export const exists = (f) => fs.existsSync(f);

@@ -1,4 +1,8 @@
-@import 'tailwindcss';
+/* Only Tailwind's reset and the @theme tokens. Not its utilities: nothing here uses them, and it
+   would generate one for every ordinary word in the code that happens to be a class name. */
+@layer theme, base;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
 
 /* ------------------------------------------------------------------
    heyishant.com, notebook edition
@@ -220,14 +224,6 @@ a {
   text-wrap: balance;
 }
 
-.prose-story p {
-  white-space: pre-line;
-  font-size: 1.06rem;
-  line-height: 1.75;
-  max-width: 62ch;
-  margin: 0 0 1.15em;
-}
-
 /* section heading block: hand note + pixel title */
 .sec-head {
   display: grid;
@@ -273,20 +269,6 @@ a {
 .bg-green { background-color: var(--green); }
 .bg-orange { background-color: var(--orange); }
 .bg-blue { background-color: var(--blue); color: #fff; }
-
-.wob {
-  display: inline-block;
-  animation: wobble 2.8s ease-in-out infinite;
-}
-.wob.slow {
-  animation-duration: 3.6s;
-  animation-delay: -1.2s;
-}
-@keyframes wobble {
-  0%, 100% { transform: rotate(3deg); }
-  50% { transform: rotate(-3deg); }
-}
-
 .ticket-wrap {
   display: inline-block;
   filter: drop-shadow(3px 3px 0 var(--shadow));
@@ -383,16 +365,6 @@ a {
   padding: 0.08em 0.22em 0.01em;
   border: 3px solid var(--orange);
   border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
-}
-
-.box-label {
-  display: inline-block;
-  padding: 4px 12px;
-  border: 1.5px solid var(--ink);
-  border-radius: 4px;
-  background: var(--card);
-  font-size: 1.1rem;
-  font-weight: 600;
 }
 
 /* ---------- buttons ---------- */
@@ -756,13 +728,6 @@ html.seen .splash {
   margin: 0;
   font-size: clamp(4.2rem, 15vw, 9.5rem);
 }
-.hero-stickers {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px 14px;
-  max-width: 640px;
-}
 .hero-headline {
   margin: 14px 0 0;
   font-size: clamp(1.6rem, 4.2vw, 2.9rem);
@@ -771,33 +736,6 @@ html.seen .splash {
   letter-spacing: -0.02em;
   max-width: 18ch;
   text-wrap: balance;
-}
-.cycle-line {
-  font-size: 1.08rem;
-}
-.cycle {
-  display: inline-grid;
-  vertical-align: -0.12em;
-  font-family: var(--font-display);
-  font-variation-settings: 'ELGR' 1, 'ELSH' 7;
-  font-weight: 800;
-  text-transform: uppercase;
-  font-size: 1.7em;
-  line-height: 1;
-  color: var(--blue);
-  text-align: left;
-}
-.cycle i {
-  grid-area: 1 / 1;
-  font-style: normal;
-  animation: swap4 6.4s step-end infinite;
-}
-.cycle i:nth-child(2) { animation-delay: -4.8s; }
-.cycle i:nth-child(3) { animation-delay: -3.2s; }
-.cycle i:nth-child(4) { animation-delay: -1.6s; }
-@keyframes swap4 {
-  0% { opacity: 1; }
-  25%, 100% { opacity: 0; }
 }
 /* The about section follows the hero straight on, with no divider or big gap. */
 .whatsup-sec {
@@ -1618,6 +1556,7 @@ html.first-visit {
   border: 0;
   background: none;
   text-align: left;
+  text-decoration: none;
   color: inherit;
   cursor: pointer;
 }
@@ -2066,54 +2005,7 @@ html.first-visit {
     background: var(--yellow);
   }
 }
-
-.episode {
-  padding-block: clamp(56px, 8vw, 104px);
-  border-top: 1.5px dashed var(--line);
-  scroll-margin-top: calc(var(--nav-h) + 40px);
-}
-.episode-head {
-  display: grid;
-  gap: 10px;
-  margin-bottom: 36px;
-}
-.episode-head .num {
-  font-size: clamp(4rem, 12vw, 7.5rem);
-  color: var(--blue);
-}
-.episode-grid {
-  display: grid;
-  gap: 40px;
-}
-@media (min-width: 980px) {
-  .episode-grid {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    gap: 64px;
-    align-items: start;
-  }
-  .episode-aside {
-    position: sticky;
-    top: calc(var(--nav-h) + 60px);
-  }
-}
-.role-card {
-  display: grid;
-  gap: 8px;
-  padding: 18px 20px;
-  border: 1.5px solid var(--ink);
-  box-shadow: 4px 5px 0 var(--shadow);
-  transform: rotate(var(--r, 1deg));
-}
-.role-card h4 {
-  margin: 0;
-  font-size: 1.1rem;
-}
-.role-card p {
-  margin: 0;
-  font-size: 0.92rem;
-}
-.margin-note,
-.prose-story p.margin-note {
+.margin-note {
   white-space: normal;
   font-family: var(--font-hand);
   font-size: clamp(1.6rem, 3vw, 2rem);
@@ -2230,21 +2122,6 @@ html.first-visit {
   font-family: var(--font-mono);
   font-size: 0.66rem;
   margin-bottom: 8px;
-}
-.project-card {
-  display: grid;
-  gap: 8px;
-  width: 230px;
-  padding: 16px;
-  background: var(--card);
-  border: 1.5px solid var(--ink);
-  border-radius: 10px;
-  box-shadow: 4px 5px 0 var(--shadow);
-  transform: rotate(var(--r, -2deg));
-  font-size: 0.92rem;
-}
-.project-card .px {
-  font-size: 2.2rem;
 }
 
 /* ---------- contact page / 404 ---------- */
@@ -2765,8 +2642,7 @@ html.first-visit {
   .splash {
     display: none;
   }
-  .emo i:nth-child(n + 2),
-  .cycle i:nth-child(n + 2) {
+  .emo i:nth-child(n + 2) {
     opacity: 0;
   }
 }

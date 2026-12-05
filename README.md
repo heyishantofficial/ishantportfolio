@@ -11,7 +11,8 @@ The old "desktop OS" site is kept at the git tag `v1-live`.
 
 - **Next.js 16, static export.** `npm run build` writes plain HTML, CSS and JS to `out/`. No server-side rendering.
 - **A small Express server** (`server/index.js`) serves `out/` plus the video files. Video lives on the
-  server's volume, not in git.
+  server's volume, not in git. After the build, `scripts/postbuild.mjs` writes a Brotli copy (`.br`) of
+  every HTML, JS, CSS, JSON and text file, and the server sends those instead of compressing on the fly.
 - **Content lives in git.** Text, works, case studies and the Journey are JSON in `content/data/`, posts are
   Markdown in `content/posts/`. Edit them in the CMS at `/admin` (it commits to GitHub for you) or by hand.
 - **Motion is CSS** (keyframes and scroll-driven animations), so there's no animation library. Everything
@@ -30,9 +31,12 @@ content/
   site.ts, works.ts, cases.ts, episodes.ts   the types for those files
   writing.ts         the Journal page's words and the three kinds of post
   posts/             one Markdown file per post on the Journal page
-  media.json         sizes, durations and cache keys of every video and photo
-lib/                 media URLs, Markdown posts, analytics, draft flag
-public/img/          posters, photos and YouTube thumbnails (generated, committed)
+  media.json         sizes, durations, cache keys and small-copy widths of every video and photo
+lib/                 media URLs, Markdown posts, analytics, draft flag, structured data (json-ld.ts)
+  media.ts           reads media.json: build time only, never in the browser's JavaScript
+  media-view.ts      the media types and helpers client components may use
+public/img/          posters, photos and YouTube thumbnails (generated, committed); posters and
+                     thumbnails also have a half-size copy in sm/, photos a 320 px one
 public/posts/        images used in posts, one folder per post
 public/resume.pdf    the resume behind every "Resume" button
 scripts/             media encoder, media upload, CMS password, old-site export
@@ -87,7 +91,10 @@ publish. To do it by hand:
    npm run media:encode -- --only your-id
    ```
    Videos become 720p H.264 (the original is kept when it's already smaller), plus a 5-second preview
-   loop and a poster. Photos become WebP at 640 and 1280 px.
+   loop and a poster. Photos become WebP at 320, 640 and 1280 px. Posters and YouTube thumbnails also
+   get a half-size copy in `sm/`, which tiles and phones load instead.
+   If small copies are ever missing, `npm run media:encode -- --small` makes just those from the
+   pictures already in `public/img`, without the source files and without re-encoding anything.
 5. Commit (`content/`, `public/img/`) and upload the video files to the server:
    ```bash
    npm run media:push -- https://heyishant.com
@@ -163,7 +170,7 @@ on `main`. Dokploy sees the push and rebuilds the site (about 3 minutes); the ad
 new version is live. Every publish is a normal commit, so it has history and can be reverted.
 
 - Videos are encoded on the server (720p, with a preview loop and a poster) and go onto the volume when
-  you publish. Photos are resized, turned upright and committed. Uploads go in 8 MB pieces, so a slow
+  you publish. Photos are resized, turned upright and committed. Both get the small copies too. Uploads go in 8 MB pieces, so a slow
   connection or a proxy timeout doesn't lose a big video.
 - Before committing it checks what would break the build or a page (a video work without a video, a
   post using a picture that isn't uploaded, a `[[work: …]]` that doesn't exist) and says what to fix.

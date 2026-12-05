@@ -736,7 +736,7 @@ export function cmsRouter({ DATA_DIR, MEDIA_DIR, mediaKeyHash }) {
     if (u.purpose === 'video') {
       job.message = 'Encoding the video…';
       const tag = crypto.randomBytes(4).toString('hex');
-      const out = { full: path.join(STAGED, `${u.id}.${tag}.v.mp4`), preview: path.join(STAGED, `${u.id}.${tag}.p.mp4`), poster: path.join(TMP, `${u.id}.${tag}.webp`) };
+      const out = { full: path.join(STAGED, `${u.id}.${tag}.v.mp4`), preview: path.join(STAGED, `${u.id}.${tag}.p.mp4`), poster: path.join(TMP, `${u.id}.${tag}.webp`), posterSmall: path.join(TMP, `${u.id}.${tag}.sm.webp`) };
       const entry = await encodeVideo(u.file, { ...out, tmpDir, preset: X264_PRESET, onProgress: (x) => (job.progress = Math.round(x * 90) / 100) });
       job.message = 'Saving…';
       await serial(async () => {
@@ -746,7 +746,8 @@ export function cmsRouter({ DATA_DIR, MEDIA_DIR, mediaKeyHash }) {
           p.staged[key] = path.basename(f);
         }
         await stash(p, `public/img/poster/${u.id}.webp`, await fsp.readFile(out.poster), 'binary', null);
-        await fsp.rm(out.poster, { force: true });
+        await stash(p, `public/img/poster/sm/${u.id}.webp`, await fsp.readFile(out.posterSmall), 'binary', null);
+        await Promise.all([fsp.rm(out.poster, { force: true }), fsp.rm(out.posterSmall, { force: true })]);
         p.media.videos[u.id] = entry;
         note(p, `Video for “${u.id}”`);
         await savePending(p);
@@ -756,17 +757,19 @@ export function cmsRouter({ DATA_DIR, MEDIA_DIR, mediaKeyHash }) {
     if (u.purpose === 'image') {
       job.message = 'Making web versions…';
       const big = path.join(TMP, `${u.id}-1280.webp`);
-      const small = path.join(TMP, `${u.id}-640.webp`);
-      const entry = await encodeImage(u.file, { big, small, tmpDir });
+      const medium = path.join(TMP, `${u.id}-640.webp`);
+      const small = path.join(TMP, `${u.id}-320.webp`);
+      const entry = await encodeImage(u.file, { big, medium, small, tmpDir });
       await serial(async () => {
         const p = await loadPending();
         await stash(p, `public/img/photo/${u.id}-1280.webp`, await fsp.readFile(big), 'binary', null);
-        await stash(p, `public/img/photo/${u.id}-640.webp`, await fsp.readFile(small), 'binary', null);
+        await stash(p, `public/img/photo/${u.id}-640.webp`, await fsp.readFile(medium), 'binary', null);
+        await stash(p, `public/img/photo/${u.id}-320.webp`, await fsp.readFile(small), 'binary', null);
         p.media.images[u.id] = entry;
         note(p, `Photo “${u.id}”`);
         await savePending(p);
       });
-      await Promise.all([fsp.rm(big, { force: true }), fsp.rm(small, { force: true })]);
+      await Promise.all([big, medium, small].map((f) => fsp.rm(f, { force: true })));
       return { id: u.id, entry, photo: `public/img/photo/${u.id}-1280.webp`, thumb: `public/img/photo/${u.id}-640.webp` };
     }
     if (u.purpose === 'post-image') {
@@ -818,15 +821,17 @@ export function cmsRouter({ DATA_DIR, MEDIA_DIR, mediaKeyHash }) {
     if (u.purpose === 'youtube') {
       job.message = 'Fetching the thumbnail…';
       const out = path.join(TMP, `yt-${u.id}.webp`);
-      const entry = await youtubeThumb(u.id, u.short, out, { tmpDir });
+      const small = path.join(TMP, `yt-${u.id}-sm.webp`);
+      const entry = await youtubeThumb(u.id, u.short, out, small, { tmpDir });
       if (!entry) return { id: u.id, entry: null }; // the site falls back to YouTube's own thumbnail
       await serial(async () => {
         const p = await loadPending();
         await stash(p, `public/img/yt/${u.id}.webp`, await fsp.readFile(out), 'binary', null);
+        await stash(p, `public/img/yt/sm/${u.id}.webp`, await fsp.readFile(small), 'binary', null);
         p.media.youtube[u.id] = entry;
         await savePending(p);
       });
-      await fsp.rm(out, { force: true });
+      await Promise.all([fsp.rm(out, { force: true }), fsp.rm(small, { force: true })]);
       return { id: u.id, entry, thumb: `public/img/yt/${u.id}.webp` };
     }
     throw new Error('Unknown upload type.');

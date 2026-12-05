@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
-import { formatDuration, ytEmbedUrl, ytWatchUrl, type WorkView } from '@/lib/media';
+import { formatDuration, ytEmbedUrl, ytWatchUrl, type WorkView } from '@/lib/media-view';
 
 type Swipe = { x: number; y: number; dx: number; dy: number };
 
@@ -35,9 +35,13 @@ export function Lightbox({ items, index, onIndex, onClose }: { items: WorkView[]
     (step: number) => {
       if (index === null) return;
       setPlaying(null);
-      onIndex((index + step + items.length) % items.length);
+      // Websites have nothing to show in here, so step over them.
+      let next = index;
+      do next = (next + step + items.length) % items.length;
+      while (items[next].kind === 'link' && next !== index);
+      onIndex(next);
     },
-    [index, items.length, onIndex],
+    [index, items, onIndex],
   );
   const close = () => {
     setPlaying(null);

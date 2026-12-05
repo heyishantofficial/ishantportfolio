@@ -26,7 +26,7 @@ import {
   type Place,
   type Run,
 } from '@/lib/folder-motion';
-import type { WorkView } from '@/lib/media';
+import { srcSetOf, TILE_SIZES, type WorkView } from '@/lib/media-view';
 import { Lightbox } from './Lightbox';
 import { Tile } from './WorkGrid';
 
@@ -148,7 +148,13 @@ export function WorkFolders({ folders }: { folders: Folder[] }) {
       if (done.has(i)) return;
       done.add(i);
       if (folders[i].copies) setCopies(true);
-      for (const it of folders[i].items.slice(0, 10)) if (it.thumb) new Image().src = it.thumb;
+      for (const it of folders[i].items.slice(0, 10)) {
+        if (!it.thumb) continue;
+        // The same choice of sizes as the tile, so this is the copy it'll use.
+        const img = new Image();
+        img.sizes = TILE_SIZES;
+        img.srcset = srcSetOf(it.thumb, it.thumbW) ?? it.thumb;
+      }
     },
     [folders],
   );
@@ -535,6 +541,9 @@ const Files = memo(function Files({ folder, here, state, onPlay }: { folder: Fol
   );
 });
 
+/** A print is at most 72% of its folder, which is one of two, three, then six across. */
+const PRINT_SIZES = '(max-width: 599px) 30vw, (max-width: 999px) 21vw, 120px';
+
 /** The top three prints as they lie in the folder: once for real, once blurred as seen through the plastic. */
 const Prints = memo(function Prints({ items, className }: { items: WorkView[]; className: string }) {
   return (
@@ -551,7 +560,7 @@ const Prints = memo(function Prints({ items, className }: { items: WorkView[]; c
               className="wf-print"
               style={{ left: `${((PRINT_X + k.dx - width / 2) * 100).toFixed(2)}cqw`, top: `${((PRINT_TOP + k.dy) * 100).toFixed(2)}cqw`, width: `${(width * 100).toFixed(2)}cqw`, rotate: `${k.r}deg`, '--n': i } as CSSProperties}
             >
-              {it.thumb ? <img src={it.thumb} alt="" decoding="async" draggable={false} style={{ aspectRatio: `${it.w} / ${it.h}` }} /> : <span style={{ aspectRatio: `${it.w} / ${it.h}` }} />}
+              {it.thumb ? <img src={it.thumb} srcSet={srcSetOf(it.thumb, it.thumbW)} sizes={PRINT_SIZES} alt="" decoding="async" draggable={false} style={{ aspectRatio: `${it.w} / ${it.h}` }} /> : <span style={{ aspectRatio: `${it.w} / ${it.h}` }} />}
             </span>
           );
         })

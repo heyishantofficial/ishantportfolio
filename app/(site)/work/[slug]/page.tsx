@@ -7,6 +7,8 @@ import { DraftNote } from '@/components/ui';
 import { PolaroidRoll, WorkGrid } from '@/components/WorkGrid';
 import { CASES, caseBySlug } from '@/content/cases';
 import { EPISODES } from '@/content/episodes';
+import { SITE } from '@/content/site';
+import { AUTHOR, breadcrumbs, ldJson } from '@/lib/json-ld';
 import { ALL_WORK, rollItem } from '@/lib/media';
 
 export const dynamicParams = false;
@@ -44,6 +46,23 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
     c.tools?.length && { k: 'Tools', v: c.tools.join(', ') },
     { k: 'Pieces', v: String(works.length) },
   ].filter(Boolean) as { k: string; v: string }[];
+
+  const path = `/work/${c.slug}`;
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CreativeWork',
+        name: c.title,
+        description: c.oneLiner,
+        url: `${SITE.url}${path}`,
+        creator: AUTHOR,
+        about: { '@type': 'Brand', name: c.brand },
+        ...(c.tags.length ? { keywords: c.tags.join(', ') } : {}),
+      },
+      breadcrumbs({ name: 'Work', path: '/work' }, { name: c.title, path }),
+    ],
+  };
 
   // The same photos have proper captions in the Journey's camera roll.
   const captions = new Map(EPISODES.flatMap((e) => e.cameraRoll).map((r) => [r.id, r.caption]));
@@ -140,6 +159,8 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
         <span className="px t-2">{next.title}&nbsp;→</span>
         <span className="muted">{next.brand}</span>
       </Link>
+
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(ld)} />
     </article>
   );
 }

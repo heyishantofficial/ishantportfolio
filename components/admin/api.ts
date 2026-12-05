@@ -11,7 +11,7 @@ export interface MediaJson {
   videos: Record<string, { w: number; h: number; duration: number; bytes: number; audio: boolean; v: string }>;
   images: Record<string, { w: number; h: number; v: string }>;
   files: Record<string, { ext: string; bytes: number; v: string }>;
-  youtube: Record<string, { w: number; h: number; short: boolean }>;
+  youtube: Record<string, { w: number; h: number; short: boolean; v?: string }>;
 }
 
 export interface Doc<T> {

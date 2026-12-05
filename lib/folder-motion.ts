@@ -14,8 +14,7 @@ const STEP = 0.008;
 const SPEED_OPEN = 1.4;
 const SPEED_CLOSE = 1.75;
 
-/** Folder height ÷ width, and how much of the width is the spine. */
-export const FOLDER_RATIO = 4 / 3;
+/** How much of a folder's width is the spine. */
 export const SPINE = 0.07;
 
 /** The prints in the folder, top one first: sideways offset and drop (of the folder's width), and angle. */

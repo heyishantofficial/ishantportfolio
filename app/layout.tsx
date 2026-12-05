@@ -17,6 +17,7 @@ export const metadata: Metadata = {
   description: SITE.description,
   openGraph: {
     type: 'website',
+    url: './', // each page's own address
     siteName: SITE.name,
     locale: 'en_IN',
     images: [{ url: '/og.png', width: 1200, height: 630, alt: `${SITE.name}, ${SITE.role}` }],

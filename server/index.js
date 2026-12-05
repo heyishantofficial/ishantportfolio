@@ -169,6 +169,35 @@ app.use((req, res, next) => {
   res.redirect(301, `/journal${m[1] ?? ''}${req.originalUrl.slice(req.path.length)}`);
 });
 
+// The build leaves a .br next to each text file (scripts/postbuild.mjs): send that one if the
+// browser takes it. Anything else falls through to the plain file and compression() above.
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.txt': 'text/plain', '.svg': 'image/svg+xml', '.xml': 'application/xml', '.json': 'application/json' };
+const SQUEEZED = new Set(
+  fs.existsSync(OUT)
+    ? fs.readdirSync(OUT, { recursive: true }).filter((f) => f.endsWith('.br')).map((f) => path.join(OUT, f.slice(0, -3)))
+    : [],
+);
+function sendText(req, res, file, cacheControl) {
+  const type = TYPES[path.extname(file)];
+  const squeezed = SQUEEZED.has(file);
+  if (squeezed) res.vary('Accept-Encoding');
+  const headers = { 'Cache-Control': cacheControl };
+  if (squeezed && type && req.acceptsEncodings('br')) {
+    res.sendFile(`${file}.br`, { headers: { ...headers, 'Content-Type': `${type}; charset=utf-8`, 'Content-Encoding': 'br' } });
+  } else res.sendFile(file, { headers });
+}
+
+const YEAR = 'public, max-age=31536000, immutable';
+const DAY = 'public, max-age=86400';
+const CHECK = 'public, max-age=0, must-revalidate';
+/** How long a file may be kept. A year only if its address changes with its content: a hashed name, or ?v=<hash>. */
+function cacheFor(file, req) {
+  const rel = path.relative(OUT, file);
+  if (rel.startsWith(`_next${path.sep}static`)) return YEAR;
+  if (rel.startsWith(`img${path.sep}`)) return req.query.v ? YEAR : DAY;
+  return /\.(html|txt)$/.test(file) ? CHECK : DAY;
+}
+
 // Each page is out/<route>.html next to an out/<route>/ folder of navigation
 // data, so express.static alone would treat /work as the folder and redirect.
 // Serve the page for clean URLs, and send /work/ to /work.
@@ -190,20 +219,27 @@ app.use(async (req, res, next) => {
   if (!file.startsWith(OUT + path.sep)) return next();
   const stat = await fsp.stat(file).catch(() => null);
   if (!stat?.isFile()) return next();
-  res.sendFile(file, { headers: { 'Cache-Control': 'public, max-age=0, must-revalidate' } });
+  sendText(req, res, file, CHECK);
+});
+
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  let file;
+  try {
+    file = path.join(OUT, decodeURIComponent(req.path));
+  } catch {
+    return next();
+  }
+  // Only files found at startup, so a made-up path can't reach anything else.
+  if (!SQUEEZED.has(file)) return next();
+  sendText(req, res, file, cacheFor(file, req));
 });
 
 app.use(
   express.static(OUT, {
     extensions: ['html'],
     index: 'index.html',
-    setHeaders: (res, file) => {
-      const rel = path.relative(OUT, file);
-      if (rel.startsWith(`_next${path.sep}static`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      else if (rel.startsWith(`img${path.sep}`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      else if (/\.(html|txt)$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-      else res.setHeader('Cache-Control', 'public, max-age=86400');
-    },
+    setHeaders: (res, file) => res.setHeader('Cache-Control', cacheFor(file, res.req)),
   }),
 );
 
@@ -213,9 +249,23 @@ app.use((_req, res) => {
   });
 });
 
-app.listen(PORT, '0.0.0.0', async () => {
+const server = app.listen(PORT, '0.0.0.0', async () => {
   const videos = (await fsp.readdir(path.join(MEDIA_DIR, 'v')).catch(() => [])).length;
   console.log(`heyishant.com on :${PORT} · site ${fs.existsSync(OUT) ? 'ready' : 'MISSING (run npm run build)'} · ${videos} videos in ${MEDIA_DIR}`);
   console.log(MEDIA_KEY_HASH ? 'Media uploads: on, with the media key.' : 'Media uploads: off (no server/media-key.sha256).');
   if (process.env.ADMIN_PASSWORD) console.log('ADMIN_PASSWORD is set but unused; it can be deleted from the server settings.');
 });
+
+// The proxy in front keeps its connections open for 90 s. Closing them sooner than that (Node's
+// default is 5 s) means now and then it sends a request down one that has just gone: a 502.
+server.keepAliveTimeout = 95_000;
+server.headersTimeout = 100_000;
+
+// A redeploy asks politely first. Finish what's being sent, then go; without this the
+// container ignores the signal and is killed after 10 s, uploads and all.
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.once(signal, () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 8000).unref();
+  });
+}

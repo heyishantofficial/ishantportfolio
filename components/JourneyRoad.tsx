@@ -16,6 +16,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 //   --vp                on each stop and on the intro: where it sits in the viewport,
 //                       −1 (above) … 0 (centre) … 1 (below), for parallax and spin
 //
+// It gives each film its poster shortly before it scrolls into view (they wait in data-poster).
 // And it watches the films: .is-watching on the wrapper and .is-playing on the stop
 // clear the decorations off the picture while one plays.
 
@@ -146,7 +147,13 @@ export function JourneyRoad({ n }: { n: number }) {
     const frame = () => {
       raf = 0;
       const vh = window.innerHeight;
+      // Measure everything first, then change it. Mixed together, every stop would
+      // make the browser lay out the page again, on every frame of a scroll.
       const box = wrap.getBoundingClientRect();
+      const rects = stops.map((li) => li.getBoundingClientRect());
+      const introRect = intro?.getBoundingClientRect();
+      const vp = (r: DOMRect) => (((r.top + r.height / 2 - vh / 2) / vh) || 0).toFixed(3);
+
       const tipY = vh * TIP - box.top;
       let i = 0;
       while (i < N && ys[i] < tipY) i++;
@@ -159,8 +166,8 @@ export function JourneyRoad({ n }: { n: number }) {
       }
       let current = -1;
       stops.forEach((li, k) => {
-        const r = li.getBoundingClientRect();
-        li.style.setProperty('--vp', (((r.top + r.height / 2 - vh / 2) / vh) || 0).toFixed(3));
+        const r = rects[k];
+        li.style.setProperty('--vp', vp(r));
         if (r.top < vh * 0.86) li.classList.add('is-in');
         const reached = tipY >= geo.stops[k] - 4;
         li.classList.toggle('is-reached', reached);
@@ -168,10 +175,7 @@ export function JourneyRoad({ n }: { n: number }) {
       });
       marks.forEach((m, k) => m.classList.toggle('is-on', k === current));
       if (end) end.classList.toggle('is-in', i >= N);
-      if (intro) {
-        const r = intro.getBoundingClientRect();
-        intro.style.setProperty('--vp', (((r.top + r.height / 2 - vh / 2) / vh) || 0).toFixed(3));
-      }
+      if (intro && introRect) intro.style.setProperty('--vp', vp(introRect));
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(frame);
@@ -185,6 +189,25 @@ export function JourneyRoad({ n }: { n: number }) {
       window.removeEventListener('resize', onScroll);
     };
   }, [geo]);
+
+  // Posters load as you get near them. Each is as big as a photo, and a <video> can't lazy-load its own.
+  useEffect(() => {
+    const films = [...(svgRef.current?.parentElement?.querySelectorAll<HTMLVideoElement>('video[data-poster]') ?? [])];
+    const show = (v: HTMLVideoElement) => (v.poster = v.dataset.poster!);
+    if (typeof IntersectionObserver === 'undefined') return films.forEach(show);
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          io.unobserve(e.target);
+          show(e.target as HTMLVideoElement);
+        }
+      },
+      { rootMargin: '900px 0px' },
+    );
+    films.forEach((v) => io.observe(v));
+    return () => io.disconnect();
+  }, []);
 
   // One film at a time, with nothing on top of it. Media events don't bubble, so listen on the way down.
   useEffect(() => {

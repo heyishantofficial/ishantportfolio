@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { SITE } from '@/content/site';
+import type { SiteContent } from '@/content/site';
 import { track } from '@/lib/analytics';
 import { SOCIAL_BG, SmileyFace, socialIcon } from './ui';
 
@@ -17,7 +17,8 @@ const TABS = [
 
 const isActive = (path: string, href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`));
 
-export function Nav() {
+/** The links come in as props: importing the site's text here would put all of it in every page's JavaScript. */
+export function Nav({ resume, socials }: Pick<SiteContent, 'resume' | 'socials'>) {
   const path = usePathname() || '/';
   // The menu remembers the page it was opened on, so moving to another page closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -30,13 +31,17 @@ export function Nav() {
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    // The menu covers the page, so Tab and screen readers shouldn't wander into it.
+    const covered = document.querySelectorAll('#main, .footer');
+    covered.forEach((el) => el.setAttribute('inert', ''));
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
+      covered.forEach((el) => el.removeAttribute('inert'));
     };
   }, [open]);
 
-  const navSocials = SITE.socials.filter((s) => ['instagram', 'linkedin', 'youtube'].includes(s.id));
+  const navSocials = socials.filter((s) => ['instagram', 'linkedin', 'youtube'].includes(s.id));
 
   return (
     <>
@@ -75,7 +80,7 @@ export function Nav() {
                 </a>
               ))}
             </div>
-            <a className="btn btn-ghost btn-sm nav-resume" href={SITE.resume} target="_blank" rel="noopener" onClick={() => track('resume_download', { where: 'nav' })}>
+            <a className="btn btn-ghost btn-sm nav-resume" href={resume} target="_blank" rel="noopener" onClick={() => track('resume_download', { where: 'nav' })}>
               Resume ↓
             </a>
             <Link className="btn btn-sm" href="/contact" style={{ boxShadow: '3px 3px 0 var(--yellow)' }}>
@@ -105,10 +110,10 @@ export function Nav() {
             Contact
           </Link>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 20 }}>
-            <a className="btn btn-ghost btn-sm" href={SITE.resume} target="_blank" rel="noopener" onClick={() => track('resume_download', { where: 'menu' })}>
+            <a className="btn btn-ghost btn-sm" href={resume} target="_blank" rel="noopener" onClick={() => track('resume_download', { where: 'menu' })}>
               Resume ↓
             </a>
-            {SITE.socials.map((s) => (
+            {socials.map((s) => (
               <a key={s.id} className="social-dot" style={{ background: SOCIAL_BG[s.id], width: 40, height: 40 }} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label}>
                 {socialIcon(s.id)}
               </a>

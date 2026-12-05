@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Episode } from '@/content/episodes';
 import { JourneyRoad } from '@/components/JourneyRoad';
-import { FloatPile, type FloatItem, type FloatSpot } from '@/components/FloatPile';
+import { FloatPile, type FloatItem, type FloatSpot, type PhoneRow } from '@/components/FloatPile';
 import { posterSrc, videoSrc } from '@/lib/media';
 
 // The Journey as a winding road: one stop per episode, each with its short film.
@@ -79,11 +79,13 @@ const CUTS = [
   [4, 1, 3, 1, 2, 1],
 ];
 
-function Film({ e }: { e: Episode }) {
+/** The first film's poster is on screen at once. The others' wait in data-poster until you get near (JourneyRoad.tsx). */
+function Film({ e, first }: { e: Episode; first: boolean }) {
   const src = e.film ? videoSrc(e.film) : undefined;
   if (src) {
+    const poster = posterSrc(e.film!);
     return (
-      <video className="jmap-video" src={src} poster={posterSrc(e.film!)} controls preload="none" playsInline aria-label={`EP ${e.n} · ${e.title}`} />
+      <video className="jmap-video" src={src} poster={first ? poster : undefined} data-poster={first ? undefined : poster} controls preload="none" playsInline aria-label={`EP ${e.n} · ${e.title}`} />
     );
   }
   // No film yet: a title card from the edit. No play button, because there's nothing to play.
@@ -111,6 +113,8 @@ export const STOP_SPOTS: FloatSpot[] = [
   { x: 34, y: 34, w: 114, r: 3.5 },
   { x: 0, y: 70, w: 118, r: -2 },
 ];
+// On phones a stop's photos are a third of its column, and never wider than their spot's own size.
+const STOP_ROW: PhoneRow = { upTo: 467, size: 'calc(34vw - 47px)' };
 
 export function JourneyMap({ episodes, rolls, children }: { episodes: Episode[]; rolls: FloatItem[][]; children?: ReactNode }) {
   const n = episodes.length;
@@ -132,7 +136,7 @@ export function JourneyMap({ episodes, rolls, children }: { episodes: Episode[];
                     <Spark color={d.spark} />
                   </span>
                   <div className="jmap-frame">
-                    <Film e={e} />
+                    <Film e={e} first={i === 0} />
                   </div>
                 </div>
                 {/* The phone road's pin. A child of the stop, not of the text: the text
@@ -147,7 +151,7 @@ export function JourneyMap({ episodes, rolls, children }: { episodes: Episode[];
                     {e.company} · {e.period}
                   </p>
                 </div>
-                <FloatPile className="jmap-float" items={rolls[i] ?? []} spots={STOP_SPOTS} />
+                <FloatPile className="jmap-float" items={rolls[i] ?? []} spots={STOP_SPOTS} phone={STOP_ROW} />
               </li>
             );
           })}

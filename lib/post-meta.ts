@@ -11,6 +11,9 @@ export function postMetadata(p: Post): Metadata {
     alternates: { canonical: postPath(p) },
     openGraph: {
       type: 'article',
+      url: postPath(p),
+      siteName: SITE.name,
+      locale: 'en_IN',
       title: p.title,
       description: p.summary,
       publishedTime: p.date,

@@ -11,7 +11,8 @@ import { Marked, type Token, type Tokens } from 'marked';
 import { type PostKind, type PostSummary } from '@/content/writing';
 import { WORKS } from '@/content/works';
 import { IS_DRAFT } from './draft';
-import { fileSrc, imageMeta, photoSrc, workById, type WorkView } from './media';
+import { fileSrc, imageMeta, photoSrc, workById } from './media';
+import type { WorkView } from './media-view';
 import { PostError, WORK_LINE, parsePost, slugify } from '../server/post-format.mjs';
 
 const POSTS_DIR = path.join(process.cwd(), 'content', 'posts');

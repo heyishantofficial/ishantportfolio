@@ -2,7 +2,8 @@ import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { CaseCard } from '@/components/CaseCard';
 import { CopyEmail, FolderStack, WatchingSmiley } from '@/components/interactive';
-import { PixelLetters, Polaroid, SOCIAL_BG, Sticker, Ticket, socialIcon } from '@/components/ui';
+import { Polaroid } from '@/components/Polaroid';
+import { PixelLetters, SOCIAL_BG, Sticker, Ticket, socialIcon } from '@/components/ui';
 import { CASES } from '@/content/cases';
 import { EPISODES } from '@/content/episodes';
 import { SITE } from '@/content/site';
@@ -14,8 +15,8 @@ function Hero() {
   return (
     <section className="hero container" aria-labelledby="hero-name">
       <div className="hero-inner">
-        <Polaroid id="me-bw" className="hero-float left float-y" r={-6} caption="hi, it's me" alt="Ishant, black and white portrait" sizes="(max-width: 659px) 132px, 180px" eager />
-        <Polaroid id="me-cat" className="hero-float right float-y late" r={5} tape="pink" caption="me & my manager" alt="Ishant pulling a face behind a cat" sizes="(max-width: 659px) 132px, 180px" eager />
+        <Polaroid id="me-bw" className="hero-float left float-y" r={-6} caption="hi, it's me" alt="Ishant, black and white portrait" sizes={HERO_SIZES} eager />
+        <Polaroid id="me-cat" className="hero-float right float-y late" r={5} tape="pink" caption="me & my manager" alt="Ishant pulling a face behind a cat" sizes={HERO_SIZES} eager />
 
         <p className="hand intro enter-rise" style={v({ '--i': 0 })}>
           my name is
@@ -43,7 +44,7 @@ function WhatsUp() {
   return (
     <section className="section container whatsup-sec" aria-label="About me">
       <div className="whatsup">
-        <Polaroid id="ep02-200k" className="wp-a reveal" r={-4} caption="200K at house of growth" alt="The House of Growth team celebrating 200K followers" eager />
+        <Polaroid id="ep02-200k" className="wp-a reveal" r={-4} caption="200K at house of growth" alt="The House of Growth team celebrating 200K followers" sizes={PAIR_SIZES} eager />
         <div className="whatsup-text reveal">
           <p className="hand big">{SITE.aboutShort.join(' ')}</p>
           <div className="tickets">
@@ -65,7 +66,7 @@ function WhatsUp() {
             follow the journey ↗
           </Link>
         </div>
-        <Polaroid id="ep02-play-button" className="wp-b reveal" r={4} tape="blue" caption="the silver play button" alt="The House of Growth team holding the YouTube Silver Play Button" eager />
+        <Polaroid id="ep02-play-button" className="wp-b reveal" r={4} tape="blue" caption="the silver play button" alt="The House of Growth team holding the YouTube Silver Play Button" sizes={PAIR_SIZES} eager />
       </div>
     </section>
   );
@@ -175,6 +176,12 @@ function LetsTalk() {
     </section>
   );
 }
+
+// How wide the photos are drawn (photo only, without the 10px frame), so phones and
+// tablets fetch the smaller copy. Hero: 132px on phones, else clamp(130px, 13vw, 180px).
+const HERO_SIZES = '(max-width: 659px) 112px, (max-width: 999px) 110px, (max-width: 1384px) calc(13vw - 20px), 160px';
+// The pair under "what's up": two columns, at most 220px.
+const PAIR_SIZES = '(max-width: 499px) calc(50vw - 50px), 200px';
 
 export default function Home() {
   return (

@@ -1,12 +1,15 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { initAnalytics, track } from '@/lib/analytics';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { initAnalytics, pageview, track } from '@/lib/analytics';
 import { SmileyFace } from './ui';
 
-/** Starts analytics after the page is idle (production only, never localhost). */
+/** Starts analytics after the page is idle (production only, never localhost), and counts each page you visit. */
 export function AnalyticsInit() {
+  const path = usePathname();
   useEffect(() => initAnalytics(), []);
+  useEffect(() => pageview(path), [path]);
   return null;
 }
 
@@ -139,12 +142,14 @@ export function FolderStack({ children }: { children: ReactNode }) {
   );
 }
 
-/** A muted loop in a phone frame that plays only while on screen. */
-export function PhoneVideo({ src, poster, label }: { src?: string; poster?: string; label: string }) {
+const savesData = () => Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
+
+/** A muted loop that downloads and plays only while it's on screen. With reduced motion or data saver on, it stays a still. */
+export function LoopVideo({ src, poster, label, style }: { src: string; poster?: string; label: string; style?: CSSProperties }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const v = ref.current;
-    if (!v || reducedMotion()) return;
+    if (!v || reducedMotion() || savesData()) return;
     const io = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) v.play().catch(() => {});
@@ -155,11 +160,16 @@ export function PhoneVideo({ src, poster, label }: { src?: string; poster?: stri
     io.observe(v);
     return () => io.disconnect();
   }, []);
+  return <video ref={ref} src={src} poster={poster} muted loop playsInline preload="none" aria-label={label} style={style} />;
+}
+
+/** A muted loop in a phone frame. */
+export function PhoneVideo({ src, poster, label }: { src?: string; poster?: string; label: string }) {
   return (
     <div className="phone">
       <span className="notch" aria-hidden="true" />
       {src ? (
-        <video ref={ref} src={src} poster={poster} muted loop playsInline preload="none" aria-label={label} />
+        <LoopVideo src={src} poster={poster} label={label} />
       ) : poster ? (
         <img src={poster} alt={label} loading="lazy" />
       ) : null}

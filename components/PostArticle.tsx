@@ -5,10 +5,16 @@ import { WorkGrid } from '@/components/WorkGrid';
 import { SITE } from '@/content/site';
 import { AI_PROJECTS, POST_KINDS, WRITING, isProject, postPath } from '@/content/writing';
 import { IS_DRAFT } from '@/lib/draft';
+import { AUTHOR, breadcrumbs, ldJson } from '@/lib/json-ld';
+import type { WorkView } from '@/lib/media-view';
 import { getPosts, type Post } from '@/lib/posts';
 
 const NOTE_COLORS = ['var(--yellow)', 'var(--mint)', 'var(--sky)', 'var(--blush)', 'var(--sand)'];
 const TILT = [-1.5, 1, -0.5, 1.5, -1, 0.5];
+
+/** `sizes` for the pieces in a post: one alone is as wide as the text (or 300px if it's upright), else two or three across. */
+const workSizes = (items: WorkView[]) =>
+  items.length === 1 ? (items[0].shape === 'wide' ? '(max-width: 820px) 90vw, 740px' : '300px') : items.length === 2 ? '(max-width: 820px) 45vw, 360px' : '(max-width: 699px) 45vw, 235px';
 
 /** How a project's link reads: a PDF is a deck, anything else is the site by name. */
 function visitLabel(href: string) {
@@ -39,13 +45,18 @@ export function PostArticle({ p }: { p: Post }) {
 
   const ld = {
     '@context': 'https://schema.org',
-    '@type': p.kind === 'blog' ? 'BlogPosting' : 'Article',
-    headline: p.title,
-    description: p.summary,
-    datePublished: p.date,
-    author: { '@type': 'Person', name: SITE.name, url: SITE.url },
-    mainEntityOfPage: `${SITE.url}${postPath(p)}`,
-    ...(p.cover ? { image: `${SITE.url}${p.cover}` } : {}),
+    '@graph': [
+      {
+        '@type': p.kind === 'blog' ? 'BlogPosting' : 'Article',
+        headline: p.title,
+        description: p.summary,
+        datePublished: p.date,
+        author: AUTHOR,
+        mainEntityOfPage: `${SITE.url}${postPath(p)}`,
+        ...(p.cover ? { image: new URL(p.cover, SITE.url).href } : {}),
+      },
+      breadcrumbs(project ? { name: 'Playground', path: '/playground' } : { name: WRITING.title, path: '/journal' }, { name: p.title, path: postPath(p) }),
+    ],
   };
 
   return (
@@ -138,7 +149,7 @@ export function PostArticle({ p }: { p: Post }) {
             <div key={i} className="post-html" dangerouslySetInnerHTML={{ __html: b.html }} />
           ) : (
             <div key={i} className={`post-works n-${Math.min(b.items.length, 3)}${b.items.length === 1 ? ` ${b.items[0].shape}` : ''}`}>
-              <WorkGrid items={b.items} />
+              <WorkGrid items={b.items} sizes={workSizes(b.items)} />
             </div>
           ),
         )}
@@ -188,7 +199,7 @@ export function PostArticle({ p }: { p: Post }) {
         <div style={{ height: 64 }} />
       )}
 
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(ld)} />
     </article>
   );
 }
